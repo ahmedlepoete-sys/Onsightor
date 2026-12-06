@@ -1,0 +1,9 @@
+config/config.php
+config/gsc-service-account.json
+database/*.sqlite*
+database/geo/*.mmdb
+storage/*/*
+!storage/*/.gitkeep
+storage/favicons/ref/*
+!storage/favicons/ref/.gitkeep
+installed.lock

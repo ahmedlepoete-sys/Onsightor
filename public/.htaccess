@@ -1,0 +1,28 @@
+# Apache / LiteSpeed / XAMPP (nginx ignores this file: see deploy/nginx-cloudpanel.conf)
+Options -Indexes
+<FilesMatch "^(_boot\.php|\.ht.*)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+<IfModule mod_headers.c>
+    <FilesMatch "^s\.js$">
+        Header set Cache-Control "public, max-age=3600"
+        Header set Access-Control-Allow-Origin "*"
+    </FilesMatch>
+</IfModule>
+# Pass the Authorization header to PHP (server-side API)
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+</IfModule>
+
+# Keep the whole app out of search engines (every file, including CSS, JS and images)
+<IfModule mod_headers.c>
+    Header always set X-Robots-Tag "noindex, nofollow, noarchive, nosnippet, noimageindex"
+</IfModule>

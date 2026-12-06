@@ -1,0 +1,11 @@
+# Used when the web root is this folder instead of /public (e.g. XAMPP htdocs/analytics).
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(app|config|database|storage|cron|tests|deploy)(/|$) - [F,L]
+    RewriteRule ^$ %{REQUEST_URI}public/ [R=302,L]
+</IfModule>
+
+# Keep the whole app out of search engines (every file, including CSS, JS and images)
+<IfModule mod_headers.c>
+    Header always set X-Robots-Tag "noindex, nofollow, noarchive, nosnippet, noimageindex"
+</IfModule>

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<title><?= h($title ?? app_name()) ?> · <?= h(app_name()) ?></title>
+<link rel="stylesheet" href="assets/style.css?v=<?= APP_VERSION ?>">
+<?php if (!empty($player)): ?><link rel="stylesheet" href="assets/replay.css?v=<?= APP_VERSION ?>"><?php endif; ?>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%232E3AC2'/%3E%3Cpath d='M4 11V8M8 11V5M12 11V7' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<?php $flash = View::flash(); ?>
+<?php if (!empty($bare)): ?>
+<body class="bare">
+<main class="bare-main"><?= $content ?></main>
+</body>
+<?php else: ?>
+<body>
+<?php
+  $short = ['pages' => 'Pages', 'sources' => 'Sources', 'campaigns' => 'Campaigns', 'locations' => 'Places', 'devices' => 'Devices', 'events' => 'Events', 'goals' => 'Goals', 'search' => 'Keywords'];
+  $keep = isset($range) ? $range->query() + ['f' => $filters ?? []] : [];
+  $isManage = in_array($page, ['websites', 'website', 'settings', 'security', 'updates'], true);
+?>
+<?php if (is_demo()): ?>
+<div class="demo-bar" role="note">
+  <span><strong>Live demo</strong> with made-up data. Look around freely: changes are switched off.</span>
+  <a href="<?= h((string)config('demo_cta_url', '/')) ?>"><?= h((string)config('demo_cta_text', 'Get ' . app_name())) ?></a>
+</div>
+<?php endif; ?>
+<header class="mast">
+  <div class="mast-row">
+    <a class="mark" href="<?= View::url(['p' => count($sites ?? []) > 1 ? 'sites' : 'overview']) ?>" aria-label="<?= h(app_name()) ?> home"><span class="logo" aria-hidden="true"></span></a>
+    <?php if (!empty($sites) && $site): ?>
+    <?php
+      $swQ = ['p' => str_starts_with($page, 'report:') ? 'report' : (in_array($page, ['overview', 'realtime', 'visits'], true) ? $page : 'overview')];
+      if (str_starts_with($page, 'report:')) $swQ['r'] = substr($page, 7);
+      if (isset($range)) $swQ += $range->query();
+    ?>
+    <details class="switch pop" data-switch>
+      <summary aria-label="Website: <?= h($site['name']) ?>. Change website">
+        <?= View::siteIcon($site, 26) ?><span class="sw-name"><?= h($site['name']) ?></span><span class="sw-chev" aria-hidden="true"></span>
+      </summary>
+      <ul class="sw-list" aria-label="Websites">
+        <?php foreach ($sites as $s): $cur = (int)$s['id'] === (int)$site['id']; ?>
+          <li><a href="<?= h(View::url(['site' => (int)$s['id']] + $swQ)) ?>" class="<?= $cur ? 'on' : '' ?>" <?= $cur ? 'aria-current="true"' : '' ?>>
+            <?= View::siteIcon($s, 18) ?><span class="sw-txt"><span class="sw-n"><?= h($s['name']) ?></span><span class="sw-d"><?= h($s['domain']) ?></span></span>
+          </a></li>
+        <?php endforeach; ?>
+        <?php if (count($sites) > 1): ?><li class="sw-all"><a href="<?= h(View::url(['p' => 'sites'])) ?>">All websites</a></li><?php endif; ?>
+      </ul>
+    </details>
+    <?php else: ?><span class="sw-name solo"><?= h(app_name()) ?></span><?php endif; ?>
+    <nav class="mast-tools" aria-label="Account">
+      <?php if (count($sites ?? []) > 1): ?><a href="<?= View::url(['p' => 'sites']) ?>" class="<?= $page === 'sites' ? 'on' : '' ?>" <?= $page === 'sites' ? 'aria-current="page"' : '' ?>>All websites</a><?php endif; ?>
+      <?php if (is_demo()): ?>
+      <a class="demo-cta" href="<?= h((string)config('demo_cta_url', '/')) ?>"><?= h((string)config('demo_cta_text', 'Get ' . app_name())) ?></a>
+      <?php else: ?>
+      <details class="more pop">
+        <summary class="<?= $isManage ? 'on' : '' ?>">Manage</summary>
+        <div class="more-list">
+          <a href="<?= View::url(['p' => 'websites']) ?>" <?= in_array($page, ['websites', 'website'], true) ? 'aria-current="page"' : '' ?>>Websites &amp; tracking code</a>
+          <a href="<?= View::url(['p' => 'settings']) ?>" <?= $page === 'settings' ? 'aria-current="page"' : '' ?>>Settings</a>
+          <a href="<?= View::url(['p' => 'security']) ?>" <?= $page === 'security' ? 'aria-current="page"' : '' ?>>Security</a>
+          <a href="<?= View::url(['p' => 'updates']) ?>" <?= $page === 'updates' ? 'aria-current="page"' : '' ?>>Updates <span class="ver">v<?= APP_VERSION ?></span></a>
+          <form method="post" action="index.php?p=logout"><?= Auth::csrfField() ?><button type="submit">Sign out</button></form>
+        </div>
+      </details>
+      <?php endif; ?>
+    </nav>
+  </div>
+  <?php if (!empty($sites) && $site): ?>
+  <nav class="sections" aria-label="Reports">
+    <a href="<?= h(View::url(['p' => 'overview'] + $keep)) ?>" class="<?= $page === 'overview' ? 'on' : '' ?>" <?= $page === 'overview' ? 'aria-current="page"' : '' ?>>Overview</a>
+    <a href="<?= View::url(['p' => 'realtime']) ?>" class="<?= $page === 'realtime' ? 'on' : '' ?>" <?= $page === 'realtime' ? 'aria-current="page"' : '' ?>>Live</a>
+    <a href="<?= h(View::url(['p' => 'visits'] + $keep)) ?>" class="<?= in_array($page, ['visits', 'visitor'], true) ? 'on' : '' ?>" <?= $page === 'visits' ? 'aria-current="page"' : '' ?>>Visits</a>
+    <span class="sec-gap" aria-hidden="true"></span>
+    <?php if (defined('REPORTS')) foreach (REPORTS as $rk => [$rl]): $on = $page === 'report:' . $rk; ?>
+      <a href="<?= h(View::url(['p' => 'report', 'r' => $rk] + $keep)) ?>" class="<?= $on ? 'on' : '' ?>" <?= $on ? 'aria-current="page"' : '' ?>><?= h($short[$rk] ?? $rl) ?></a>
+    <?php endforeach; ?>
+  </nav>
+  <?php endif; ?>
+</header>
+<main class="main" id="main">
+  <?php if ($flash): ?><div class="flash <?= h($flash[0]) ?>"><?= h($flash[1]) ?></div><?php endif; ?>
+  <?= $content ?>
+  <?php if (in_array($page ?? '', ['overview', 'realtime', 'report:locations'], true)) echo Geo::credit(); ?>
+</main>
+<div class="tip" id="tip" hidden></div>
+<?php if (!empty($player)): ?><script src="assets/replay.js?v=<?= APP_VERSION ?>"></script><script src="assets/player.js?v=<?= APP_VERSION ?>"></script><?php endif; ?>
+<script src="assets/app.js?v=<?= APP_VERSION ?>"></script>
+</body>
+<?php endif; ?>
+</html>
