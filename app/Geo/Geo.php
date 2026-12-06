@@ -31,6 +31,8 @@ final class Geo
     /** @return array{0:?string,1:?string} [country_code, city] */
     public static function lookup(string $ip, ?string $cfCountry = null): array
     {
+        // '--' = the address is known to be a proxy's (e.g. Cloudflare's), not the visitor's: don't guess from it.
+        if ($cfCountry === '--') return [null, null];
         $country = null;
         if ($cfCountry !== null && preg_match('/^[A-Z]{2}$/', $cfCountry) && !in_array($cfCountry, ['XX', 'T1'], true)) {
             $country = $cfCountry;

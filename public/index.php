@@ -15,7 +15,7 @@ $isPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
 // could save it, and the database itself is opened read-only (Db::get). No sign-in, no session.
 if (is_demo()) {
     $_SESSION = [];
-    header('X-Robots-Tag: noindex, nofollow');
+    if (!demo_indexable()) header('X-Robots-Tag: noindex, nofollow');
     if ($isPost || !in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true)) {
         http_response_code(403);
         View::render('demo_blocked', ['bare' => true, 'title' => 'Demo']);

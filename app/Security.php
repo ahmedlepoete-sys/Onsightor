@@ -21,7 +21,7 @@ final class Security
         header('Cross-Origin-Resource-Policy: same-origin');
         header("Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'");
         header('Cache-Control: no-store');
-        header('X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex');
+        if (!demo_indexable()) header('X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex');
         if (self::isHttps()) header('Strict-Transport-Security: max-age=31536000');
         header_remove('X-Powered-By');
     }

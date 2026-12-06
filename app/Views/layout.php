@@ -4,8 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
+<?php if (demo_indexable()): ?>
+<meta name="robots" content="index, follow">
+<meta name="description" content="Try Onsightor's live demo: self-hosted, cookie-free website analytics with visits, sources including AI assistants, pages, countries, goals and live visitors. Made-up data, nothing to install.">
+<link rel="canonical" href="<?= h(rtrim((string)config('app_url', ''), '/') . '/') ?>">
+<title>Live demo · Onsightor website analytics</title>
+<?php else: ?>
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <title><?= h($title ?? app_name()) ?> · <?= h(app_name()) ?></title>
+<?php endif; ?>
 <link rel="stylesheet" href="assets/style.css?v=<?= APP_VERSION ?>">
 <?php if (!empty($player)): ?><link rel="stylesheet" href="assets/replay.css?v=<?= APP_VERSION ?>"><?php endif; ?>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%232E3AC2'/%3E%3Cpath d='M4 11V8M8 11V5M12 11V7' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">

@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 define('APP_ROOT', dirname(__DIR__));
-define('APP_VERSION', '1.0.10');
+define('APP_VERSION', '1.0.11');
 
 // Never show PHP errors to visitors; they go to storage/logs/php-errors.log
 if (PHP_SAPI !== 'cli') {
@@ -32,6 +32,14 @@ function app_name(): string { return (string)config('app_name', 'Onsightor'); }
 
 /** Public demo: anyone can look, nobody can change anything (config 'demo' => true). */
 function is_demo(): bool { return (bool)config('demo', false); }
+
+/** The public demo's start page (no query string) is the one page of this app that search engines may index. */
+function demo_indexable(): bool
+{
+    if (!is_demo() || ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' || (string)($_SERVER['QUERY_STRING'] ?? '') !== '') return false;
+    $path = (string)parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+    return (bool)preg_match('~/(index\.php)?$~', $path);
+}
 
 /** Premium features (session recordings, Search Console). Off in the free edition (config 'edition' => 'free'). */
 /** 'full' = a private copy (no limits, never reports), 'free' or 'premium' = an Onsightor build. Free builds default to 'free'. */
@@ -69,6 +77,7 @@ require_once __DIR__ . '/Favicons.php';
 require_once __DIR__ . '/Recordings.php';
 require_once __DIR__ . '/Gsc.php';
 require_once __DIR__ . '/Ping.php';
+require_once __DIR__ . '/Cloudflare.php';
 require_once __DIR__ . '/Relay.php';
 require_once __DIR__ . '/ReadKeys.php';
 require_once __DIR__ . '/UpdateCheck.php';

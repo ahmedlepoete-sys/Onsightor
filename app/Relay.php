@@ -50,6 +50,8 @@ final class Relay
     {
         $base = var_export(self::base(), true);
         $key = var_export(self::key(), true);
+        $ranges = var_export(Cloudflare::RANGES, true);
+        $ranges = preg_replace('~\s*\d+ => ~', ' ', str_replace(["array (", ")"], ['[', ']'], $ranges));
         return <<<PHP
 <?php
 /*
@@ -59,8 +61,9 @@ final class Relay
  */
 const ONSIGHTOR_URL = $base;
 const ONSIGHTOR_RELAY_KEY = $key;
-// Set to true only if THIS website is behind Cloudflare, so visitors' real addresses are passed on.
-const ONSIGHTOR_BEHIND_CLOUDFLARE = false;
+// Cloudflare is recognised automatically (only real Cloudflare addresses are believed). Set false to never use its headers.
+const ONSIGHTOR_BEHIND_CLOUDFLARE = 'auto';
+const ONSIGHTOR_CF_RANGES = $ranges;
 
 \$e = isset(\$_GET['e']) ? (string)\$_GET['e'] : 's.js';
 \$methods = ['s.js' => 'GET', 'rec.js' => 'GET', 'c.php' => 'POST', 'r.php' => 'ANY'];
@@ -107,9 +110,24 @@ if (\$e === 's.js' || \$e === 'rec.js') {
 }
 
 // Visits: forwarded with the visitor's address and page origin, proven by the relay key.
+function onsightor_from_cloudflare(string \$ip): bool
+{
+    \$a = @inet_pton(\$ip);
+    if (\$a === false) return false;
+    foreach (ONSIGHTOR_CF_RANGES as \$cidr) {
+        [\$net, \$bits] = explode('/', \$cidr);
+        \$b = @inet_pton(\$net);
+        if (\$b === false || strlen(\$a) !== strlen(\$b)) continue;
+        \$full = intdiv((int)\$bits, 8); \$rest = (int)\$bits % 8;
+        if (strncmp(\$a, \$b, \$full) === 0 && (\$rest === 0 || ((ord(\$a[\$full]) ^ ord(\$b[\$full])) >> (8 - \$rest)) === 0)) return true;
+    }
+    return false;
+}
+
 \$ip = (string)(\$_SERVER['REMOTE_ADDR'] ?? '');
 \$country = '';
-if (ONSIGHTOR_BEHIND_CLOUDFLARE && !empty(\$_SERVER['HTTP_CF_CONNECTING_IP'])) {
+\$viaCf = ONSIGHTOR_BEHIND_CLOUDFLARE === true || (ONSIGHTOR_BEHIND_CLOUDFLARE === 'auto' && onsightor_from_cloudflare(\$ip));
+if (\$viaCf && !empty(\$_SERVER['HTTP_CF_CONNECTING_IP'])) {
     \$ip = (string)\$_SERVER['HTTP_CF_CONNECTING_IP'];
     \$country = (string)(\$_SERVER['HTTP_CF_IPCOUNTRY'] ?? '');
 }
