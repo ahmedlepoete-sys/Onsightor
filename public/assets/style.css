@@ -730,3 +730,9 @@ html.player-full, html.player-full body { overflow: hidden; }
 .demo-blocked h1 { font-size: 24px; margin: 0 0 12px; }
 
 .geo-credit{margin:18px 0 0;font-size:12px;color:var(--muted,#6b7280)}.geo-credit a{color:inherit}
+
+.bell{position:relative;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;color:inherit}
+.bell:hover,.bell:focus-visible{background:var(--soft,rgba(0,0,0,.05))}
+.bell-dot{position:absolute;top:7px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--err,#d92d20);box-shadow:0 0 0 2px var(--card,#fff)}
+.upd-ready{border-color:var(--accent,#2e3ac2)}
+.row-between{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:0}

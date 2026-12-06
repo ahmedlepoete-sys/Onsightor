@@ -56,6 +56,10 @@
       <?php if (is_demo()): ?>
       <a class="demo-cta" href="<?= h((string)config('demo_cta_url', '/')) ?>"><?= h((string)config('demo_cta_text', 'Get ' . app_name())) ?></a>
       <?php else: ?>
+      <?php if ($upd = UpdateCheck::available()): ?>
+      <a class="bell" href="<?= View::url(['p' => 'updates']) ?>" title="Onsightor <?= h($upd['version']) ?> is available" aria-label="Update available: Onsightor <?= h($upd['version']) ?>">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="bell-dot"></span></a>
+      <?php endif; ?>
       <details class="more pop">
         <summary class="<?= $isManage ? 'on' : '' ?>">Manage</summary>
         <div class="more-list">

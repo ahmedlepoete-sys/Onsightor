@@ -138,7 +138,12 @@ final class Updater
             @mkdir(dirname($dst), 0750, true);
             if (!copy(APP_ROOT . '/' . $path, $dst)) throw new RuntimeException("Backup of $path failed. Nothing was changed.");
         }
+        // The database is copied before any file changes; no backup, no update.
         $dbBackup = Maintenance::backup();
+        if (str_starts_with($dbBackup, 'backup failed')) {
+            @rmdir($bdir . '/files'); @rmdir($bdir);
+            throw new RuntimeException('The database backup failed, so nothing was installed (' . substr($dbBackup, 15) . '). Check free disk space and that storage/backups can be written to.');
+        }
         $meta = ['id' => $id, 'from' => APP_VERSION, 'to' => $m['version'], 'at' => time(), 'notes' => (string)($m['notes'] ?? ''),
             'changed' => $plan['changed'], 'added' => $plan['added'], 'deleted' => $plan['delete'], 'db_backup' => $dbBackup];
         file_put_contents($bdir . '/backup.json', json_encode($meta, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));

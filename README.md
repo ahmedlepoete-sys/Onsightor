@@ -41,7 +41,7 @@ The free version is free forever: up to 5 websites, one account, and no limit on
 - **Filters and notes:** click any row to filter every report; mark launches on the chart.
 - **Tracking from your own domain:** use a one-file relay, a few nginx lines or the WordPress plugin. Pages never mention your dashboard, and ad blockers rarely block it.
 - **Secure by default:** two-factor sign-in, a lockout after failed attempts, sessions renewed daily, and private folders checked by the installer.
-- **Updates in the dashboard:** signed packages, a backup first, and one-click rollback.
+- **One-click updates:** a bell when a new version is out, signed packages, database and files backed up first, one-click rollback.
 
 Coming as an optional premium add-on: session recordings, Google Search Console keywords, more websites and more accounts.
 
@@ -75,7 +75,9 @@ Step-by-step guides for cPanel, hPanel, Plesk, DirectAdmin, CloudPanel, a VPS an
 
 ## Updating
 
-Download the new release from [onsightor.com/download](https://onsightor.com/download) and upload it in your dashboard under **Manage → Updates**.
+When a new version is out, a bell appears in your dashboard: click **Update now**. The signed package is downloaded from onsightor.com and checked, your database and the files it changes are backed up, and you can roll back in one click. The daily check sends only the installed version number and can be turned off in **Manage → Settings**.
+
+Without internet access on the server, download the release from [onsightor.com/download](https://onsightor.com/download) and upload it under **Manage → Updates**.
 
 - Every package is signed (Ed25519), and your install refuses any package that isn't.
 - Every file is checked against its checksum.

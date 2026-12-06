@@ -31,8 +31,25 @@
   </div>
 </section>
 <?php else: ?>
+<?php if ($upd = UpdateCheck::available()): ?>
+<section class="card pad upd-ready" id="new">
+  <h2>Onsightor <?= h($upd['version']) ?> is available</h2>
+  <p>You have <?= APP_VERSION ?>.<?= $upd['released'] !== '' ? ' Released ' . h($upd['released']) . '.' : '' ?></p>
+  <?php if ($upd['notes'] !== ''): ?><div class="notes"><?= nl2br(h($upd['notes'])) ?></div><?php endif; ?>
+  <form method="post" action="index.php?p=updates" class="form-inline"><?= Auth::csrfField() ?><input type="hidden" name="action" value="auto">
+    <input type="password" name="password" placeholder="Your password" autocomplete="current-password" required aria-label="Your password">
+    <button class="btn primary" type="submit" <?= $blocked ? 'disabled' : '' ?>>Update now</button>
+  </form>
+  <p class="sub">Downloads the signed package from onsightor.com and checks it, backs up the files it changes and your database, then installs. Your settings, data and <code>config/</code> are never touched, and you can roll back in one click.</p>
+</section>
+<?php elseif (UpdateCheck::enabled()): ?>
+<section class="card pad">
+  <p class="row-between"><span>You have the newest version<?= UpdateCheck::lastChecked() ? ' (checked ' . h(date('j M H:i', UpdateCheck::lastChecked())) . ')' : '' ?>.</span>
+  <form method="post" action="index.php?p=updates" class="inline"><?= Auth::csrfField() ?><input type="hidden" name="action" value="check"><button class="btn sm" type="submit">Check now</button></form></p>
+</section>
+<?php endif; ?>
 <form method="post" action="index.php?p=updates" enctype="multipart/form-data" class="card pad form">
-  <h2>Install an update</h2>
+  <h2><?= UpdateCheck::supported() ? 'Install an update from a file' : 'Install an update' ?></h2>
   <p>Upload the update <code>.zip</code> you received. It is checked before anything changes, and you will see what it contains before installing.</p>
   <?= Auth::csrfField() ?><input type="hidden" name="action" value="upload">
   <div class="row">

@@ -461,6 +461,7 @@ switch ($p) {
                 Db::setSetting('excluded_ips', implode("\n", array_slice($ips, 0, 200)));
                 Db::setSetting('backups_keep', (string)max(1, min(60, (int)($_POST['backups_keep'] ?? 7))));
                 Db::setSetting('lazy_backup', isset($_POST['lazy_backup']) ? '1' : '0');
+                if (UpdateCheck::supported()) Db::setSetting('update_check', isset($_POST['update_check']) ? '1' : '0');
                 View::flash('Settings saved.');
             } elseif ($action === 'maintenance') {
                 $log = Maintenance::run(true);
@@ -665,6 +666,17 @@ switch ($p) {
                     if ($f['size'] > 30 * 1048576) throw new RuntimeException('Update packages are limited to 30 MB.');
                     if (!move_uploaded_file($f['tmp_name'], $pending)) throw new RuntimeException('Could not save the upload in storage/updates.');
                     try { Updater::inspect($pending); } catch (Throwable $e) { @unlink($pending); throw $e; }
+                } elseif ($action === 'check') {
+                    $r = UpdateCheck::run(true);
+                    View::flash(UpdateCheck::available() ? 'A new version is available.' : (str_contains($r, 'no answer') ? 'Could not reach onsightor.com. Try again later.' : 'You have the newest version.'));
+                } elseif ($action === 'auto') {
+                    // One click: download, check the signature, back up files and database, install.
+                    if (!Auth::confirmPassword((string)($_POST['password'] ?? ''))) throw new RuntimeException('Password incorrect.');
+                    $pkg = UpdateCheck::download();
+                    Updater::apply($pending);
+                    @unlink($pending);
+                    Updater::prune(5);
+                    View::flash('Updated to version ' . $pkg['manifest']['version'] . '. Files and database were backed up first; use “Roll back” below if anything looks wrong.');
                 } elseif ($action === 'install' && is_file($pending)) {
                     $id = Updater::apply($pending);
                     @unlink($pending);
@@ -682,6 +694,7 @@ switch ($p) {
             }
             $redirect(View::url(['p' => 'updates']));
         }
+        try { UpdateCheck::run(); } catch (Throwable $e) { /* offline is fine */ }
         $preview = null;
         if (is_file($pending)) {
             try { $preview = Updater::inspect($pending); } catch (Throwable $e) { @unlink($pending); View::flash($e->getMessage(), 'err'); }

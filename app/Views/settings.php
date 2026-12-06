@@ -18,6 +18,7 @@
     <textarea name="excluded_ips" rows="3" placeholder="203.0.113.7"><?= h(Db::setting('excluded_ips', '')) ?></textarea></label>
   <p class="sub">Your current IP as seen by this server: <code><?= h($_SERVER['REMOTE_ADDR'] ?? '') ?></code></p>
   <label class="check"><input type="checkbox" name="lazy_backup" <?= Db::setting('lazy_backup', '1') === '1' ? 'checked' : '' ?>> Make the daily backup when the dashboard opens if cron is not set up</label>
+  <?php if (UpdateCheck::supported()): ?><label class="check"><input type="checkbox" name="update_check" value="1" <?= Db::setting('update_check', '1') === '1' ? 'checked' : '' ?>> Check for updates once a day <span class="sub">— asks onsightor.com for the newest version number, sending only the version installed here, and shows a bell when an update is ready.</span></label><?php endif; ?>
   <?php if (Ping::enabled()): ?><p class="sub">Install report: once a week this install sends onsightor.com <code><?= h(json_encode(array_merge(Ping::payload(), ['k' => Ping::payload()['k'] !== '' ? '(your licence key)' : '']), JSON_UNESCAPED_SLASHES)) ?></code>: a random ID, the version, the edition, this dashboard's domain, the number of websites, the premium features switched on and the licence key if any. Never visitor data.</p><?php endif; ?>
   <button class="btn primary" type="submit">Save</button>
 </form>

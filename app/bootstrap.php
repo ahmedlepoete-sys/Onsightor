@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 define('APP_ROOT', dirname(__DIR__));
-define('APP_VERSION', '1.0.8');
+define('APP_VERSION', '1.0.9');
 
 // Never show PHP errors to visitors; they go to storage/logs/php-errors.log
 if (PHP_SAPI !== 'cli') {
@@ -71,6 +71,7 @@ require_once __DIR__ . '/Gsc.php';
 require_once __DIR__ . '/Ping.php';
 require_once __DIR__ . '/Relay.php';
 require_once __DIR__ . '/ReadKeys.php';
+require_once __DIR__ . '/UpdateCheck.php';
 require_once __DIR__ . '/Goals.php';
 require_once __DIR__ . '/Annotations.php';
 require_once __DIR__ . '/GeoUpdate.php';

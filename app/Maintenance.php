@@ -36,6 +36,7 @@ final class Maintenance
         $db->exec('PRAGMA wal_checkpoint(TRUNCATE)');
         Db::setSetting('last_maintenance', (string)time());
         try { $log[] = Ping::run(); } catch (Throwable $e) { $log[] = 'install report failed: ' . $e->getMessage(); }
+        try { $log[] = UpdateCheck::run(); } catch (Throwable $e) { $log[] = 'update check failed: ' . $e->getMessage(); }
         return $log;
     }
 
