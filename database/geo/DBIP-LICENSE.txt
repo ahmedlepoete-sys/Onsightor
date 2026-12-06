@@ -1,0 +1,4 @@
+The country database dbip-country-lite.mmdb is IP to Country Lite by DB-IP (https://db-ip.com),
+licensed under Creative Commons Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/).
+Onsightor shows "IP Geolocation by DB-IP" with a link to db-ip.com next to country reports.
+Settings → GeoIP can replace it every month with the newest file from DB-IP.
