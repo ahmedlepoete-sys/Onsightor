@@ -1,0 +1,9 @@
+# Keep line endings consistent for everyone
+* text=auto eol=lf
+*.mmdb binary
+*.png binary
+*.webp binary
+*.woff2 binary
+# Leave repository-only files out of "Download ZIP" archives
+.github/ export-ignore
+.gitattributes export-ignore
