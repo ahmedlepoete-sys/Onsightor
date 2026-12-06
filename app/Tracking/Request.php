@@ -35,6 +35,9 @@ final class TrackRequest
             if (filter_var($rip, FILTER_VALIDATE_IP) !== false) $ip = $rip;
             $ro = (string)($_SERVER['HTTP_X_ONSIGHTOR_ORIGIN'] ?? '');
             if (preg_match('~^https?://[^/\s]+$~i', $ro)) $origin = $ro;
+            // Cloudflare's country header here describes the relay's server, not the visitor: drop it, and use the
+            // country the relay saw (when its own site is behind Cloudflare) or, failing that, the visitor's address.
+            $cf = null;
             $rc = strtoupper((string)($_SERVER['HTTP_X_ONSIGHTOR_COUNTRY'] ?? ''));
             if (preg_match('~^[A-Z]{2}$~', $rc)) $cf = $rc;
         }
