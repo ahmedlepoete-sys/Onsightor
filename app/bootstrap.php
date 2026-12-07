@@ -2,13 +2,12 @@
 declare(strict_types=1);
 
 define('APP_ROOT', dirname(__DIR__));
-define('APP_VERSION', '1.0.16');
+define('APP_VERSION', '1.0.17');
 
 // Never show PHP errors to visitors; they go to storage/logs/php-errors.log
 if (PHP_SAPI !== 'cli') {
     ini_set('display_errors', '0');
     ini_set('log_errors', '1');
-    ini_set('error_log', APP_ROOT . '/storage/logs/php-errors.log');
 }
 ini_set('expose_php', '0');
 
@@ -26,6 +25,18 @@ function config(?string $key = null, mixed $default = null): mixed
     }
     return $key === null ? $cfg : ($cfg[$key] ?? $default);
 }
+
+/**
+ * Folder for backups, logs, sign-in sessions, recordings, favicons and update backups. Usually storage/ inside the
+ * app; the installer moves it (with the database) outside the website when the app folder is reachable from the web.
+ */
+function storage_dir(string $sub = ''): string
+{
+    $d = rtrim((string)config('storage_dir', APP_ROOT . '/storage'), '/');
+    return $sub === '' ? $d : $d . '/' . ltrim($sub, '/');
+}
+
+if (PHP_SAPI !== 'cli') ini_set('error_log', storage_dir('logs/php-errors.log'));
 
 /** Product name shown in the dashboard (config 'app_name'). */
 function app_name(): string { return (string)config('app_name', 'Onsightor'); }
@@ -58,8 +69,8 @@ function h(?string $s): string
 
 function app_log(string $msg): void
 {
-    if (!is_dir(APP_ROOT . '/storage/logs')) @mkdir(APP_ROOT . '/storage/logs', 0750, true);
-    @file_put_contents(APP_ROOT . '/storage/logs/app.log', gmdate('c') . ' ' . $msg . "\n", FILE_APPEND | LOCK_EX);
+    if (!is_dir(storage_dir('logs'))) @mkdir(storage_dir('logs'), 0750, true);
+    @file_put_contents(storage_dir('logs/app.log'), gmdate('c') . ' ' . $msg . "\n", FILE_APPEND | LOCK_EX);
 }
 
 require_once __DIR__ . '/Db.php';
@@ -83,6 +94,7 @@ require_once __DIR__ . '/Relay.php';
 require_once __DIR__ . '/ReadKeys.php';
 require_once __DIR__ . '/UpdateCheck.php';
 require_once __DIR__ . '/Announcements.php';
+require_once __DIR__ . '/ServerGuide.php';
 require_once __DIR__ . '/Goals.php';
 require_once __DIR__ . '/Annotations.php';
 require_once __DIR__ . '/GeoUpdate.php';

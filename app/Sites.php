@@ -121,7 +121,7 @@ final class Sites
         ReadKeys::revoke($id);
         foreach (['agg_totals', 'agg_dims', 'agg_goals', 'agg_goal_dims'] as $t) $db->prepare("DELETE FROM $t WHERE website_id = ?")->execute([$id]);
         $db->prepare('DELETE FROM recordings WHERE website_id = ?')->execute([$id]);
-        foreach (glob(APP_ROOT . '/storage/recordings/' . $id . '/*.rec') ?: [] as $f) @unlink($f);
+        foreach (glob(storage_dir('recordings/' . $id) . '/*.rec') ?: [] as $f) @unlink($f);
         $db->prepare('DELETE FROM websites WHERE id = ?')->execute([$id]);
         $db->exec('COMMIT');
     }

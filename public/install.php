@@ -23,10 +23,8 @@ $_SESSION['csrf'] ??= bin2hex(random_bytes(16));
 $https = (($_SERVER['HTTPS'] ?? '') !== '' && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
 $sqliteVer = class_exists('PDO') && in_array('sqlite', PDO::getAvailableDrivers(), true)
     ? (new PDO('sqlite::memory:'))->query('SELECT sqlite_version()')->fetchColumn() : null;
-$docRoot = realpath((string)($_SERVER['DOCUMENT_ROOT'] ?? '')) ?: '';
-$dbDir = realpath(APP_ROOT . '/database') ?: APP_ROOT . '/database';
-$exposed = $docRoot !== '' && str_starts_with($dbDir . '/', rtrim($docRoot, '/') . '/');
-$apache = (bool)preg_match('~apache|litespeed~i', (string)($_SERVER['SERVER_SOFTWARE'] ?? ''));
+$exposed = ServerGuide::appExposed();      // the app folder (not just public/) has web addresses
+$apache = ServerGuide::readsHtaccess();
 
 /**
  * Real test: drop a temporary file in database/ and try to download it over HTTP.
@@ -37,15 +35,15 @@ function probe_private(bool $https): ?bool
     $token = bin2hex(random_bytes(8));
     $file = APP_ROOT . '/database/_probe-' . $token . '.txt';
     if (@file_put_contents($file, $token) === false) return null;
-    $appPath = rtrim(str_replace('\\', '/', dirname(dirname($_SERVER['SCRIPT_NAME'] ?? '/'))), '/');
+    $appPath = ServerGuide::appPath();
     $host = (string)($_SERVER['HTTP_HOST'] ?? 'localhost');
     $scheme = $https ? 'https' : 'http';
     $url = $scheme . '://' . $host . $appPath . '/database/_probe-' . $token . '.txt';
     $result = null;
     $hostOnly = preg_replace('~:\d+$~', '', $host);
     $port = (int)($_SERVER['SERVER_PORT'] ?? ($https ? 443 : 80));
-    // Try through this server directly first (avoids DNS/NAT issues), then the public address.
-    foreach ([true, false] as $local) {
+    // Through the public address first (what visitors see, Varnish and proxies included), then straight to this server.
+    foreach ([false, true] as $local) {
         $body = null; $code = 0;
         if (function_exists('curl_init')) {
             $ch = curl_init($url);
@@ -68,15 +66,26 @@ function probe_private(bool $https): ?bool
     return $result;
 }
 
-$probe = null;
-if ($exposed) $probe = probe_private($https);
-// Protected if the web root is /public, or if the real download test was refused.
-$privateOk = !$exposed || $probe === true || ($probe === null && $apache);
-$privateNote = !$exposed ? 'Web root is the public folder'
-    : ($probe === true ? 'Download test refused: private folders are blocked by the server. (Setting the web root to /public is still the cleanest setup.)'
-    : ($probe === false ? 'Download test SUCCEEDED, so anyone could download your database. Set the site\'s Root Directory to the /public folder (CloudPanel: Sites → your site → Settings → Root Directory), or add the block rule from deploy/nginx-cloudpanel.conf to the Vhost, then reload this page.'
-    : ($apache ? 'Could not run the download test; .htaccess files should block the private folders on Apache/LiteSpeed.'
-    : 'Could not run the download test automatically. Set the Root Directory to /public, or add the block rule from deploy/nginx-cloudpanel.conf, then reload.')));
+// Where the data (database, backups, logs, sessions) will live. When the app folder is reachable from the web,
+// keep the data outside the website if the host allows it: then nothing needs to be configured.
+$dataDir = null;
+if ($exposed) {
+    $dataDir = ServerGuide::outsideDataDir();
+}
+$probe = $exposed ? probe_private($https) : null;
+// Protected when: the web root is public/, the data is outside the website, or the download test was refused.
+$privateOk = !$exposed || $dataDir !== null || $probe === true || ($probe === null && $apache);
+$guide = null;   // ready-to-paste lines for nginx when they are needed (or useful)
+if ($exposed && !$apache && $probe !== true) {
+    $guide = ['lines' => ServerGuide::nginxLines(), 'steps' => ServerGuide::nginxSteps(), 'required' => $dataDir === null];
+}
+$privateNote = !$exposed ? 'The web root is the public folder: nothing private can be reached from the web.'
+    : ($dataDir !== null ? 'Your data (database, backups, logs) will be kept outside the website, in ' . $dataDir . ', where nobody can download it. Nothing to configure.'
+    . ($guide ? ' Optional: the app\'s own folders can still be opened from the web (they hold no data); the line below hides them too.' : '')
+    : ($probe === true ? 'Download test refused: the private folders are blocked by the server.'
+    : ($probe === false ? 'Download test SUCCEEDED: anyone could download your database. ' . ($apache ? 'The .htaccess files are being ignored: ask your host to allow .htaccess (AllowOverride All), or set the web root to the public folder.' : 'Block the private folders as shown below, then click Check again.')
+    : ($apache ? 'Could not run the download test; the .htaccess files block the private folders on Apache and LiteSpeed.'
+    : 'Could not run the download test automatically. Block the private folders as shown below, then click Check again.'))));
 
 $checks = [
     ['PHP 8.2 or newer', PHP_VERSION_ID >= 80200, 'Running PHP ' . PHP_VERSION, true],
@@ -85,7 +94,7 @@ $checks = [
     ['mbstring extension', extension_loaded('mbstring'), '', true],
     ['config/ is writable', is_writable(APP_ROOT . '/config'), APP_ROOT . '/config', true],
     ['database/ is writable', is_writable(APP_ROOT . '/database'), APP_ROOT . '/database', true],
-    ['storage/ is writable', is_writable(APP_ROOT . '/storage') && is_writable(APP_ROOT . '/storage/logs'), APP_ROOT . '/storage', true],
+    ['storage/ is writable', $dataDir !== null || (is_writable(APP_ROOT . '/storage') && is_writable(APP_ROOT . '/storage/logs')), $dataDir !== null ? $dataDir . '/storage' : APP_ROOT . '/storage', true],
     ['Private folders are not public', $privateOk, $privateNote, true],
     ['HTTPS', $https, $https ? '' : 'Strongly recommended — sign-in cookies are only marked secure over HTTPS.', false],
     ['intl extension (country names)', extension_loaded('intl'), extension_loaded('intl') ? '' : 'Optional — country codes are shown instead of names.', false],
@@ -110,7 +119,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && !$blocking) {
     if (!in_array($v['trusted_proxy'], ['none', 'cloudflare', 'xff', 'x-real-ip'], true)) $errors[] = 'Invalid proxy setting.';
 
     if (!$errors) {
-        $dbPath = APP_ROOT . '/database/analytics.sqlite';
+        // Outside the website when possible; otherwise in database/, under a name nobody can guess.
+        $dbPath = $dataDir !== null ? $dataDir . '/database/analytics.sqlite'
+            : APP_ROOT . '/database/' . ($exposed ? 'analytics-' . bin2hex(random_bytes(6)) : 'analytics') . '.sqlite';
         $cfg = [
             'app_url' => rtrim($v['app_url'], '/'),
             'timezone' => $v['timezone'],
@@ -118,6 +129,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && !$blocking) {
             'trusted_proxy' => $v['trusted_proxy'],
             'db_path' => $dbPath,
         ];
+        if ($dataDir !== null) $cfg['storage_dir'] = $dataDir . '/storage';
         $php = "<?php\n// Generated by the installer on " . gmdate('c') . "\n// trusted_proxy: none | cloudflare | xff | x-real-ip\nreturn "
             . var_export($cfg, true) . ";\n";
         try {
@@ -151,7 +163,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && !$blocking) {
     <h1>Installed</h1>
     <p>Your dashboard is ready. <?= !empty($selfDeleted) ? 'The installer has deleted itself.' : 'The installer is locked; delete <code>public/install.php</code> from the server when you can.' ?></p>
     <p><strong>Recommended:</strong> after signing in, open <em>Security</em> and turn on two-factor sign-in.</p>
-    <p><strong>Next:</strong> set up the daily cron job (see README.md or onsightor.com/docs) and, optionally, add a GeoIP file to <code>database/geo/</code>.</p>
+    <?php if ($dataDir !== null): ?><p><strong>Your data</strong> is kept outside the website, in <code><?= h($dataDir) ?></code>. When you move servers, copy that folder too.</p><?php endif; ?>
+    <p><strong>Next:</strong> set up the hourly cron job (see README.md or onsightor.com/docs). Countries work now; the city database downloads by itself.</p>
     <p><a class="btn primary" href="index.php?p=login">Sign in</a></p>
   <?php else: ?>
     <h2>1. Server check</h2>
@@ -161,8 +174,18 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && !$blocking) {
           <?php if ($note): ?><br><span class="sub"><?= h($note) ?></span><?php endif; ?></li>
       <?php endforeach; ?>
     </ul>
+    <?php if ($guide): ?>
+      <div class="guide<?= $guide['required'] ? ' need' : '' ?>">
+        <h3><?= $guide['required'] ? 'Block the private folders (needed)' : 'Optional: hide the app\'s folders too' ?></h3>
+        <p>This server runs nginx, which ignores the .htaccess files that protect them. Add this one line to the site's nginx configuration:</p>
+        <pre class="copy"><?= h($guide['lines']) ?></pre>
+        <ol><?php foreach ($guide['steps'] as $st): ?><li><?= h($st) ?></li><?php endforeach; ?></ol>
+        <p class="sub">Simplest alternative: give Onsightor its own subdomain (like stats.example.com) with the <code>public</code> folder as its web root. Then nothing needs to be blocked.</p>
+      </div>
+    <?php endif; ?>
     <?php if ($blocking): ?>
-      <div class="flash err">Fix the items marked ✗, then reload this page.</div>
+      <div class="flash err">Fix the items marked ✗, then <a href="install.php">check again</a>.</div>
+      <p><a class="btn primary" href="install.php">Check again</a></p>
     <?php else: ?>
       <h2>2. Administrator &amp; settings</h2>
       <?php foreach ($errors as $e): ?><div class="flash err"><?= h($e) ?></div><?php endforeach; ?>

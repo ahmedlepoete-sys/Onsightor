@@ -84,11 +84,17 @@ final class Security
         $inst = is_file(APP_ROOT . '/public/install.php');
         $out[] = ['Installer removed', $inst ? 'warn' : 'ok', $inst ? 'public/install.php still exists (it is locked, but deleting it is cleaner).' : 'install.php is gone.'];
 
-        $probe = self::probePrivate((string)config('app_url'));
-        $out[] = ['Database not downloadable', $probe === true ? 'ok' : ($probe === false ? 'bad' : 'warn'),
-            $probe === true ? 'Live test: a file in database/ could not be downloaded.'
-            : ($probe === false ? 'Live test SUCCEEDED: anyone can download your data. Fix the root directory / Vhost now (see README).'
-            : 'Could not run the live test from the server. Check manually that /database/ returns 403 or 404.')];
+        if (ServerGuide::dataOutsideApp()) {
+            $out[] = ['Database not downloadable', 'ok', 'Your data is kept outside the app folder (' . dirname((string)config('db_path')) . '), out of reach of the web.'];
+        } else {
+            $probe = self::probePrivate((string)config('app_url'));
+            $out[] = ['Database not downloadable', $probe === true ? 'ok' : ($probe === false ? 'bad' : 'warn'),
+                $probe === true ? 'Live test: a file in database/ could not be downloaded.'
+                : ($probe === false ? 'Live test SUCCEEDED: anyone can download your data. ' . (ServerGuide::readsHtaccess()
+                    ? 'Your host ignores the .htaccess files: ask them to allow .htaccess (AllowOverride All), or set the web root to the public folder.'
+                    : 'Add this line to the site\'s nginx configuration: ' . ServerGuide::nginxLines(rtrim(dirname((string)parse_url((string)config('app_url'), PHP_URL_PATH) ?: '/public'), '/')) . ' — ' . implode(' ', ServerGuide::nginxSteps()))
+                : 'Could not run the live test from the server. Check manually that /database/ returns 403 or 404.')];
+        }
 
         $disp = filter_var(ini_get('display_errors'), FILTER_VALIDATE_BOOLEAN) && ini_get('display_errors') !== 'stderr';
         $out[] = ['Errors hidden from visitors', 'ok', 'PHP errors are logged to storage/logs, never shown.' . ($disp ? ' (php.ini display_errors is on; the app turns it off for itself.)' : '')];

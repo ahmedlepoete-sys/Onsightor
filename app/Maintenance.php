@@ -44,7 +44,7 @@ final class Maintenance
     /** Consistent online backup using VACUUM INTO (SQLite ≥ 3.27). Keeps the newest N copies. */
     public static function backup(): string
     {
-        $dir = APP_ROOT . '/storage/backups';
+        $dir = storage_dir('backups');
         if (!is_dir($dir)) @mkdir($dir, 0750, true);
         $file = $dir . '/analytics-' . gmdate('Ymd-His') . '-' . bin2hex(random_bytes(2)) . '.sqlite';
         try {

@@ -15,7 +15,7 @@ final class Favicons
 
     public static function dir(): string
     {
-        $d = APP_ROOT . '/storage/favicons';
+        $d = storage_dir('favicons');
         if (!is_dir($d)) @mkdir($d, 0750, true);
         return $d;
     }

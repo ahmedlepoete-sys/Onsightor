@@ -550,7 +550,7 @@ switch ($p) {
             $redirect(View::url(['p' => 'settings']));
         }
         $dbFile = (string)config('db_path');
-        $backups = glob(APP_ROOT . '/storage/backups/analytics-*.sqlite') ?: [];
+        $backups = glob(storage_dir('backups') . '/analytics-*.sqlite') ?: [];
         rsort($backups);
         View::render('settings', [
             'title' => 'Settings', 'sites' => $sites, 'site' => $site, 'page' => 'settings',

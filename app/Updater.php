@@ -22,7 +22,7 @@ final class Updater
 
     public static function dir(): string
     {
-        $d = APP_ROOT . '/storage/updates';
+        $d = storage_dir('updates');
         if (!is_dir($d)) @mkdir($d, 0750, true);
         return $d;
     }

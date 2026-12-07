@@ -18,7 +18,7 @@ final class Auth
     /** Session files live in the app's own folder: the server's PHP clean-up deletes its shared ones after ~24 minutes. */
     public static function sessionDir(): string
     {
-        return APP_ROOT . '/storage/sessions';
+        return storage_dir('sessions');
     }
 
     public static function start(): void
