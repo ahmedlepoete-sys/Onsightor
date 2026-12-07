@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 define('APP_ROOT', dirname(__DIR__));
-define('APP_VERSION', '1.0.15');
+define('APP_VERSION', '1.0.16');
 
 // Never show PHP errors to visitors; they go to storage/logs/php-errors.log
 if (PHP_SAPI !== 'cli') {

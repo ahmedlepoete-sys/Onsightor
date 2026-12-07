@@ -48,22 +48,6 @@
   <form method="post" action="index.php?p=updates" class="inline"><?= Auth::csrfField() ?><input type="hidden" name="action" value="check"><button class="btn sm" type="submit">Check now</button></form></p>
 </section>
 <?php endif; ?>
-<?php if (UpdateCheck::canLink()): $pk = UpdateCheck::privateKey(); ?>
-<section class="card pad form" id="private-updates">
-  <h2>Automatic updates</h2>
-  <?php if ($pk === ''): ?>
-  <p>Link this private copy to its private release channel on onsightor.com: it then checks once a day and shows a bell when a newer version is waiting, and installs it in one click. A newer version always contains every earlier change, so even after a long pause one update brings you fully up to date.</p>
-  <p class="sub">Create the key in onsightor.com Admin → Updates → Private app, then paste it here. Releases there are private (the key is needed to see or download them) and must carry your signature.</p>
-  <?php else: ?>
-  <p>Linked to onsightor.com: checked once a day<?= UpdateCheck::lastChecked() ? ', last ' . h(date('j M H:i', UpdateCheck::lastChecked())) : '' ?>.</p>
-  <?php endif; ?>
-  <form method="post" action="index.php?p=updates" class="form-inline"><?= Auth::csrfField() ?><input type="hidden" name="action" value="private_key">
-    <input type="password" name="key" placeholder="<?= $pk === '' ? 'pk_… private update key' : 'Linked (paste a new key to replace it)' ?>" autocomplete="off" aria-label="Private update key">
-    <button class="btn primary" type="submit">Save key</button>
-    <?php if ($pk !== ''): ?><button class="btn" type="submit" name="unlink" value="1">Unlink</button><?php endif; ?>
-  </form>
-</section>
-<?php endif; ?>
 <form method="post" action="index.php?p=updates" enctype="multipart/form-data" class="card pad form">
   <h2><?= UpdateCheck::supported() ? 'Install an update from a file' : 'Install an update' ?></h2>
   <p>Upload the update <code>.zip</code> you received. It is checked before anything changes, and you will see what it contains before installing.</p>

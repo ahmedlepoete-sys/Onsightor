@@ -5,9 +5,9 @@ declare(strict_types=1);
  * One-click updates for Onsightor builds (free or premium).
  * Once a day it asks onsightor.com which version is the newest (sending only the installed version number),
  * shows a bell in the header when there is a newer one, and can download it straight into the updater:
- * signature checked, files and database backed up, one-click rollback.
- * A private copy (edition "full") checks only once its owner has pasted a private update key (from onsightor.com
- * Admin → Updates); its releases are kept private on onsightor.com and must carry the owner's signature too.
+ * signature checked, files and database backed up, one-click rollback. A private copy (edition "full") never checks:
+ * it is updated with zips until premium launches. Every release contains all earlier changes, so an install that
+ * missed many versions updates straight to the newest one.
  */
 final class UpdateCheck
 {
@@ -15,33 +15,7 @@ final class UpdateCheck
 
     public static function supported(): bool
     {
-        return !is_demo() && self::url() !== '' && (edition() !== 'full' || self::privateKey() !== '');
-    }
-
-    /** A private copy can be linked to its private release channel on onsightor.com. */
-    public static function canLink(): bool
-    {
-        return !is_demo() && edition() === 'full';
-    }
-
-    public static function privateKey(): string
-    {
-        return (string)Db::setting('private_update_key', '');
-    }
-
-    public static function setPrivateKey(string $key): void
-    {
-        $key = trim($key);
-        if ($key !== '' && !preg_match('~^pk_[a-f0-9]{40}$~', $key)) throw new InvalidArgumentException('That is not a private update key (it starts with pk_).');
-        Db::setSetting('private_update_key', $key);
-        Db::setSetting('update_latest', '');
-        Db::setSetting('update_checked', '0');
-    }
-
-    /** @return string[] extra request headers */
-    private static function headers(): array
-    {
-        return edition() === 'full' && self::privateKey() !== '' ? ['X-Onsightor-Key: ' . self::privateKey()] : [];
+        return !is_demo() && edition() !== 'full' && self::url() !== '';
     }
 
     public static function enabled(): bool
@@ -73,9 +47,7 @@ final class UpdateCheck
         if (!self::enabled()) return 'update check: off';
         if (!$force && self::lastChecked() > time() - 86400) return 'update check: done recently';
         Db::setSetting('update_checked', (string)time());
-        $q = '?v=' . rawurlencode(APP_VERSION) . (edition() === 'full' ? '&e=full' : '');
-        [$code, $body] = self::get(self::url() . $q, 65536, 8);
-        if ($code === 403 && edition() === 'full') return 'update check: private key refused';
+        [$code, $body] = self::get(self::url() . '?v=' . rawurlencode(APP_VERSION), 65536, 8);
         $d = $code === 200 ? json_decode($body, true) : null;
         if (!is_array($d) || !preg_match('~^\d+\.\d+\.\d+$~', (string)($d['version'] ?? '')) || !self::trustedUrl((string)($d['url'] ?? ''))) {
             return 'update check: no answer (' . $code . ')';
@@ -119,7 +91,7 @@ final class UpdateCheck
         if ($l['sha256'] !== '' && !hash_equals($l['sha256'], hash('sha256', $body))) throw new RuntimeException('The download was damaged on the way (checksum mismatch). Nothing was changed. Try again.');
         if (file_put_contents($pending, $body) === false) throw new RuntimeException('Could not save the download in storage/updates (permissions). Nothing was changed.');
         try {
-            $pkg = Updater::inspect($pending, true);   // downloads must be signed, private copies included
+            $pkg = Updater::inspect($pending);
         } catch (Throwable $e) {
             @unlink($pending);
             throw $e;
@@ -136,7 +108,7 @@ final class UpdateCheck
             $buf = '';
             $ch = curl_init($url);
             curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => false, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => $timeout,
-                CURLOPT_FOLLOWLOCATION => false, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS | CURLPROTO_HTTP, CURLOPT_USERAGENT => $ua, CURLOPT_HTTPHEADER => self::headers(),
+                CURLOPT_FOLLOWLOCATION => false, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS | CURLPROTO_HTTP, CURLOPT_USERAGENT => $ua,
                 CURLOPT_WRITEFUNCTION => function ($ch, $chunk) use (&$buf, $max) {
                     $buf .= $chunk;
                     return strlen($buf) > $max ? 0 : strlen($chunk);   // stop oversized answers
@@ -146,7 +118,7 @@ final class UpdateCheck
             curl_close($ch);
             return [strlen($buf) > $max ? 0 : $code, $buf];
         }
-        $ctx = stream_context_create(['http' => ['method' => 'GET', 'timeout' => $timeout, 'ignore_errors' => true, 'follow_location' => 0, 'user_agent' => $ua, 'header' => implode("\r\n", self::headers())]]);
+        $ctx = stream_context_create(['http' => ['method' => 'GET', 'timeout' => $timeout, 'ignore_errors' => true, 'follow_location' => 0, 'user_agent' => $ua]]);
         $body = @file_get_contents($url, false, $ctx, 0, $max + 1);
         $code = 0;
         if (isset($http_response_header[0]) && preg_match('~\s(\d{3})\s~', $http_response_header[0], $m)) $code = (int)$m[1];

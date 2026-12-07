@@ -677,16 +677,6 @@ switch ($p) {
                     if ($f['size'] > 30 * 1048576) throw new RuntimeException('Update packages are limited to 30 MB.');
                     if (!move_uploaded_file($f['tmp_name'], $pending)) throw new RuntimeException('Could not save the upload in storage/updates.');
                     try { Updater::inspect($pending); } catch (Throwable $e) { @unlink($pending); throw $e; }
-                } elseif ($action === 'private_key' && UpdateCheck::canLink()) {
-                    if (!empty($_POST['unlink'])) {
-                        UpdateCheck::setPrivateKey('');
-                        View::flash('Unlinked: this copy no longer checks onsightor.com.');
-                    } else {
-                        UpdateCheck::setPrivateKey((string)($_POST['key'] ?? ''));
-                        $r = UpdateCheck::run(true);
-                        View::flash(str_contains($r, 'refused') ? 'onsightor.com refused this key. Copy it again from Admin → Updates.' : (str_contains($r, 'no answer') ? 'Key saved, but onsightor.com could not be reached right now. It will try again tomorrow.' : 'Linked. ' . (UpdateCheck::available() ? 'A new version is available.' : 'You have the newest version.')), str_contains($r, 'refused') ? 'err' : 'ok');
-                        if (str_contains($r, 'refused')) UpdateCheck::setPrivateKey('');
-                    }
                 } elseif ($action === 'check') {
                     try { Announcements::run(true); } catch (Throwable $e) { /* offline is fine */ }
                     $r = UpdateCheck::run(true);
