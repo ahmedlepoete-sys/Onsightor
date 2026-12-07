@@ -63,9 +63,31 @@
       <?php if (is_demo()): ?>
       <a class="demo-cta" href="<?= h((string)config('demo_cta_url', '/')) ?>"><?= h((string)config('demo_cta_text', 'Get ' . app_name())) ?></a>
       <?php else: ?>
-      <?php if ($upd = UpdateCheck::available()): ?>
-      <a class="bell" href="<?= View::url(['p' => 'updates']) ?>" title="Onsightor <?= h($upd['version']) ?> is available" aria-label="Update available: Onsightor <?= h($upd['version']) ?>">
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="bell-dot"></span></a>
+      <?php $upd = UpdateCheck::available(); $notes = Announcements::current(); $unreadN = count(array_filter($notes, fn($a) => $a['unread']));
+      if ($upd || $notes): $back = 'index.php' . (($_SERVER['QUERY_STRING'] ?? '') !== '' ? '?' . $_SERVER['QUERY_STRING'] : ''); ?>
+      <details class="more pop bell-pop"<?= $unreadN ? ' data-unread="1"' : '' ?>>
+        <summary class="bell" aria-label="Notifications<?= $upd || $unreadN ? ' (new)' : '' ?>" title="Notifications">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><?php if ($upd || $unreadN): ?><span class="bell-dot"></span><?php endif; ?></summary>
+        <div class="more-list notif-list">
+          <?php if ($upd): ?>
+          <a class="notif notif-update" href="<?= View::url(['p' => 'updates']) ?>"><span><span class="notif-kind">Update</span><strong>Onsightor <?= h($upd['version']) ?> is available</strong><span class="notif-body">Install it in one click on the Updates page.</span></span></a>
+          <?php endif; ?>
+          <?php foreach ($notes as $a): ?>
+          <div class="notif notif-<?= h($a['kind']) ?><?= $a['unread'] ? ' is-unread' : '' ?>">
+            <span class="notif-kind"><?= h(Announcements::KINDS[$a['kind']]) ?><?= $a['date'] !== '' ? ' · ' . h(date('j M Y', (int)strtotime($a['date']))) : '' ?></span>
+            <strong><?= h($a['title']) ?></strong>
+            <?php if ($a['body'] !== ''): ?><span class="notif-body"><?= nl2br(h($a['body'])) ?></span><?php endif; ?>
+            <span class="notif-acts">
+              <?php if ($a['link'] !== ''): ?><a href="<?= h($a['link']) ?>" target="_blank" rel="noopener noreferrer">Read more</a><?php endif; ?>
+              <form method="post" action="index.php?p=notices"><?= Auth::csrfField() ?><input type="hidden" name="action" value="dismiss"><input type="hidden" name="id" value="<?= (int)$a['id'] ?>"><input type="hidden" name="back" value="<?= h($back) ?>"><button type="submit">Dismiss</button></form>
+            </span>
+          </div>
+          <?php endforeach; ?>
+          <?php if ($unreadN): ?>
+          <form method="post" action="index.php?p=notices" class="notif-read"><?= Auth::csrfField() ?><input type="hidden" name="action" value="read"><input type="hidden" name="back" value="<?= h($back) ?>"><button type="submit">Mark all as read</button></form>
+          <?php endif; ?>
+        </div>
+      </details>
       <?php endif; ?>
       <details class="more pop">
         <summary class="<?= $isManage ? 'on' : '' ?>">Manage</summary>

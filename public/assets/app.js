@@ -250,3 +250,24 @@
   setInterval(poll, 10000);
   document.addEventListener('visibilitychange', poll);
 })();
+
+// Bell: opening it marks new announcements as read (the dot goes away); dismiss/mark-read forms work without JS too.
+(function () {
+  'use strict';
+  var pop = document.querySelector('.bell-pop[data-unread]');
+  if (!pop) return;
+  pop.addEventListener('toggle', function () {
+    if (!pop.open || !pop.hasAttribute('data-unread')) return;
+    var f = pop.querySelector('.notif-read');
+    if (!f) return;
+    var body = new FormData(f);
+    body.append('ajax', '1');
+    fetch(f.getAttribute('action'), { method: 'POST', body: body, credentials: 'same-origin' }).then(function (r) {
+      if (!r.ok) return;
+      pop.removeAttribute('data-unread');
+      if (!pop.querySelector('.notif-update')) { var d = pop.querySelector('.bell-dot'); if (d) d.remove(); }
+      pop.querySelectorAll('.is-unread').forEach(function (n) { n.classList.remove('is-unread'); });
+      f.remove();
+    }).catch(function () {});
+  });
+})();

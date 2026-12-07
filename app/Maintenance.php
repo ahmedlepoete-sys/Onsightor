@@ -37,6 +37,7 @@ final class Maintenance
         Db::setSetting('last_maintenance', (string)time());
         try { $log[] = Ping::run(); } catch (Throwable $e) { $log[] = 'install report failed: ' . $e->getMessage(); }
         try { $log[] = UpdateCheck::run(); } catch (Throwable $e) { $log[] = 'update check failed: ' . $e->getMessage(); }
+        try { $log[] = Announcements::run(); } catch (Throwable $e) { $log[] = 'announcements failed: ' . $e->getMessage(); }
         return $log;
     }
 

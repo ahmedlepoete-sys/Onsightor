@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 define('APP_ROOT', dirname(__DIR__));
-define('APP_VERSION', '1.0.13');
+define('APP_VERSION', '1.0.14');
 
 // Never show PHP errors to visitors; they go to storage/logs/php-errors.log
 if (PHP_SAPI !== 'cli') {
@@ -82,6 +82,7 @@ require_once __DIR__ . '/Cloudflare.php';
 require_once __DIR__ . '/Relay.php';
 require_once __DIR__ . '/ReadKeys.php';
 require_once __DIR__ . '/UpdateCheck.php';
+require_once __DIR__ . '/Announcements.php';
 require_once __DIR__ . '/Goals.php';
 require_once __DIR__ . '/Annotations.php';
 require_once __DIR__ . '/GeoUpdate.php';

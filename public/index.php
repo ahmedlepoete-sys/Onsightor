@@ -650,6 +650,16 @@ switch ($p) {
             'prevLogin' => $_SESSION['prev_login'] ?? null]);
         break;
 
+    case 'notices':   // the bell's announcements: mark read / dismiss
+        if ($isPost) {
+            $act = (string)($_POST['action'] ?? '');
+            if ($act === 'read') Announcements::markAllRead();
+            elseif ($act === 'dismiss') Announcements::dismiss((int)($_POST['id'] ?? 0));
+            if (($_POST['ajax'] ?? '') === '1') { http_response_code(204); exit; }
+        }
+        $back = (string)($_POST['back'] ?? '');
+        $redirect(preg_match('~^index\.php(\?[^\s<>"\\\\]*)?$~', $back) ? $back : View::url(['p' => 'overview']));
+
     case 'updates':
         $pending = Updater::dir() . '/pending.zip';
         if ($isPost) {
@@ -667,6 +677,7 @@ switch ($p) {
                     if (!move_uploaded_file($f['tmp_name'], $pending)) throw new RuntimeException('Could not save the upload in storage/updates.');
                     try { Updater::inspect($pending); } catch (Throwable $e) { @unlink($pending); throw $e; }
                 } elseif ($action === 'check') {
+                    try { Announcements::run(true); } catch (Throwable $e) { /* offline is fine */ }
                     $r = UpdateCheck::run(true);
                     View::flash(UpdateCheck::available() ? 'A new version is available.' : (str_contains($r, 'no answer') ? 'Could not reach onsightor.com. Try again later.' : 'You have the newest version.'));
                 } elseif ($action === 'auto') {
@@ -694,7 +705,7 @@ switch ($p) {
             }
             $redirect(View::url(['p' => 'updates']));
         }
-        try { UpdateCheck::run(); } catch (Throwable $e) { /* offline is fine */ }
+        try { UpdateCheck::run(); Announcements::run(); } catch (Throwable $e) { /* offline is fine */ }
         $preview = null;
         if (is_file($pending)) {
             try { $preview = Updater::inspect($pending); } catch (Throwable $e) { @unlink($pending); View::flash($e->getMessage(), 'err'); }
