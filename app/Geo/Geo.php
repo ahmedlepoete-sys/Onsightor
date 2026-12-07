@@ -9,7 +9,7 @@ declare(strict_types=1);
  */
 final class Geo
 {
-    private static ?Mmdb $db = null;
+    private static ?object $db = null;   // an Mmdb reader (any object with lookup() in tests)
     private static bool $tried = false;
 
     public static function file(): ?string
@@ -50,8 +50,12 @@ final class Geo
                 $r = self::$db->lookup($ip);
                 if ($r) {
                     // MaxMind/DB-IP layout (country.iso_code), or the compact layout of the bundled file (country_code).
-                    $country ??= $r['country']['iso_code'] ?? ($r['registered_country']['iso_code'] ?? ($r['country_code'] ?? null));
+                    $dbCountry = $r['country']['iso_code'] ?? ($r['registered_country']['iso_code'] ?? ($r['country_code'] ?? null));
+                    $country ??= $dbCountry;
                     $city = $r['city']['names']['en'] ?? null;
+                    // Cloudflare's country and the city file can disagree (e.g. France vs a city in Germany). Cloudflare's
+                    // is kept; a city from another country would be wrong, so it's left out rather than mixed in.
+                    if ($city !== null && $dbCountry !== null && strtoupper((string)$dbCountry) !== strtoupper((string)$country)) $city = null;
                 }
             } catch (Throwable $e) {
                 app_log('GeoIP lookup: ' . $e->getMessage());
