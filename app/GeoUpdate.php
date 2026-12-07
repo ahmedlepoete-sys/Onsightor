@@ -11,10 +11,38 @@ final class GeoUpdate
     /** @var callable|null fn(string $url, string $destFile): int  HTTP status — injectable for tests */
     public static $downloader = null;
 
+    /**
+     * Until the owner chooses, installs download countries + cities every month. A copy that already uses its own
+     * .mmdb file (anything but the country file shipped in the zip) is left alone.
+     */
     public static function mode(): string
     {
-        $m = (string)Db::setting('geoip_auto', 'off');
+        $m = (string)Db::setting('geoip_auto', '');
+        if ($m === '') return self::ownFile() ? 'off' : 'city';
         return in_array($m, ['country', 'city'], true) ? $m : 'off';
+    }
+
+    private static function ownFile(): bool
+    {
+        foreach (glob(APP_ROOT . '/database/geo/*.mmdb') ?: [] as $f) {
+            if (!in_array(basename($f), ['dbip-country-lite.mmdb', 'dbip-city-lite.mmdb'], true)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Without cron, start a due download after the page has been sent (the city file is large), at most once a day.
+     */
+    public static function lazy(): void
+    {
+        // Only where PHP can finish the page first (PHP-FPM); elsewhere cron or "Save and update now" does it.
+        if (is_demo() || !function_exists('fastcgi_finish_request') || !self::due()) return;
+        Db::setSetting('geoip_checked_at', (string)time());   // no second attempt from a parallel page load
+        register_shutdown_function(function () {
+            if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+            ignore_user_abort(true);
+            try { self::run(); } catch (Throwable $e) { app_log('GeoIP update: ' . $e->getMessage()); }
+        });
     }
 
     public static function target(string $mode): string

@@ -59,7 +59,7 @@ final class Updater
         return edition() !== 'full';
     }
 
-    public static function inspect(string $zipFile): array
+    public static function inspect(string $zipFile, bool $requireSignature = false): array
     {
         if (!class_exists('ZipArchive')) throw new RuntimeException('PHP zip extension missing.');
         $zip = new ZipArchive();
@@ -72,7 +72,7 @@ final class Updater
         }
         if ($prefix === null) { $zip->close(); throw new RuntimeException('No update.json found: this is not an update package for this app.'); }
         $raw = (string)$zip->getFromName($prefix . 'update.json');
-        if (self::signatureRequired()) {
+        if (self::signatureRequired() || $requireSignature) {
             if (!function_exists('sodium_crypto_sign_verify_detached')) { $zip->close(); throw new RuntimeException('Updates need the PHP sodium extension to check their signature. Ask your host to turn it on.'); }
             $sig = base64_decode(trim((string)$zip->getFromName($prefix . 'update.sig')), true);
             if (!$sig || strlen($sig) !== SODIUM_CRYPTO_SIGN_BYTES || !sodium_crypto_sign_verify_detached($sig, $raw, base64_decode(self::RELEASE_KEY))) {

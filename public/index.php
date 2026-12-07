@@ -99,6 +99,7 @@ $redirect = function (string $to): never { header('Location: ' . $to); exit; };
 // Keep daily summaries current: a short time slice per page load (cron does the heavy lifting).
 $catchUp = function (int $siteId, float $sec) { if (is_demo()) return; try { (new Aggregator())->catchUp($siteId, $sec); } catch (Throwable $e) { app_log('Aggregator: ' . $e->getMessage()); } };
 if (!$isPost && $site && in_array($p, ['overview', 'report', 'visits'], true)) $catchUp((int)$site['id'], 1.0);
+if (!is_demo() && !$isPost && in_array($p, ['', 'overview', 'sites', 'websites'], true)) { try { GeoUpdate::lazy(); } catch (Throwable $e) { app_log('GeoIP: ' . $e->getMessage()); } }
 if (!is_demo() && !$isPost && in_array($p, ['', 'overview', 'sites', 'websites'], true)) { try { Favicons::lazy(); } catch (Throwable $e) { app_log('favicon: ' . $e->getMessage()); } }
 $realtime = function (int $siteId): array {
     $rt = (new Stats($siteId))->realtime();
@@ -676,6 +677,16 @@ switch ($p) {
                     if ($f['size'] > 30 * 1048576) throw new RuntimeException('Update packages are limited to 30 MB.');
                     if (!move_uploaded_file($f['tmp_name'], $pending)) throw new RuntimeException('Could not save the upload in storage/updates.');
                     try { Updater::inspect($pending); } catch (Throwable $e) { @unlink($pending); throw $e; }
+                } elseif ($action === 'private_key' && UpdateCheck::canLink()) {
+                    if (!empty($_POST['unlink'])) {
+                        UpdateCheck::setPrivateKey('');
+                        View::flash('Unlinked: this copy no longer checks onsightor.com.');
+                    } else {
+                        UpdateCheck::setPrivateKey((string)($_POST['key'] ?? ''));
+                        $r = UpdateCheck::run(true);
+                        View::flash(str_contains($r, 'refused') ? 'onsightor.com refused this key. Copy it again from Admin → Updates.' : (str_contains($r, 'no answer') ? 'Key saved, but onsightor.com could not be reached right now. It will try again tomorrow.' : 'Linked. ' . (UpdateCheck::available() ? 'A new version is available.' : 'You have the newest version.')), str_contains($r, 'refused') ? 'err' : 'ok');
+                        if (str_contains($r, 'refused')) UpdateCheck::setPrivateKey('');
+                    }
                 } elseif ($action === 'check') {
                     try { Announcements::run(true); } catch (Throwable $e) { /* offline is fine */ }
                     $r = UpdateCheck::run(true);

@@ -94,7 +94,7 @@
     <?= ($m = Db::setting('geoip_month')) ? ' · last automatic update: ' . h($m) : '' ?>
   </p>
   <?php if ($gerr): ?><div class="flash err">Last update failed: <?= h($gerr) ?></div><?php endif; ?>
-  <p class="sub">Free data from <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a> (CC BY 4.0), downloaded by the cron job when a new month is published.</p>
+  <p class="sub">Free data from <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a> (CC BY 4.0), downloaded when a new month is published: by the cron job, or in the background after you open the dashboard. New installs get countries + cities by default; the zip ships with the country file so countries work from the first visit.</p>
 </section>
 
 <section class="card pad" id="telegram">
