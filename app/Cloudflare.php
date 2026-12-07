@@ -15,9 +15,15 @@ final class Cloudflare
 
     public static function owns(string $ip): bool
     {
+        return self::inRanges($ip, self::RANGES);
+    }
+
+    /** Is this address inside one of these CIDR ranges? (IPv4 and IPv6.) */
+    public static function inRanges(string $ip, array $ranges): bool
+    {
         $a = @inet_pton($ip);
         if ($a === false) return false;
-        foreach (self::RANGES as $cidr) {
+        foreach ($ranges as $cidr) {
             [$net, $bits] = explode('/', $cidr);
             $b = @inet_pton($net);
             if ($b === false || strlen($a) !== strlen($b)) continue;

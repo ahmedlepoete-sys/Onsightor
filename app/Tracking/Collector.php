@@ -30,6 +30,7 @@ final class Collector
         if (!$site) return 'unknown_site';
         if (!empty($d['b'])) return 'bot';                     // navigator.webdriver
         if (UserAgent::isBot($r->userAgent)) return 'bot';
+        if (MetaNet::owns($r->ip)) return 'bot';                 // Meta's servers checking a shared link, posing as Chrome
         if (self::ipExcluded($r->ip)) return 'excluded';
 
         // A tracking line copied from one of your sites to another still counts for the right site.
@@ -91,9 +92,12 @@ final class Collector
             $v = $query['utm_' . $k] ?? ($k === 'source' ? ($query['ref'] ?? null) : null);
             $utm[$k] = is_string($v) && $v !== '' ? mb_substr(trim($v), 0, 120) : null;
         }
-        $hasClickId = false;
-        foreach (Sources::lists()['click_ids'] as $cid) if (isset($query[$cid])) { $hasClickId = true; break; }
-        [$channel, $source] = Sources::classify($refDomain, $utm, $hasClickId);
+        $paidClick = false;
+        foreach (Sources::lists()['click_ids'] as $cid) if (isset($query[$cid])) { $paidClick = true; break; }
+        $socialClick = null;
+        foreach (Sources::lists()['social_click_ids'] as $cid => $net) if (isset($query[$cid])) { $socialClick = $net; break; }
+        $hasClickId = $paidClick || $socialClick !== null;
+        [$channel, $source] = Sources::classify($refDomain, $utm, $paidClick, $socialClick);
         if ($channel === 'direct' && $refKind === 'none' && ($app = UserAgent::inAppSource($r->userAgent))) {
             [$channel, $source] = $app;   // e.g. Google app on iPhone: no referrer, but the app says where it came from
         }

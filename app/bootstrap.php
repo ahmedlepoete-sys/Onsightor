@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 define('APP_ROOT', dirname(__DIR__));
-define('APP_VERSION', '1.0.11');
+define('APP_VERSION', '1.0.12');
 
 // Never show PHP errors to visitors; they go to storage/logs/php-errors.log
 if (PHP_SAPI !== 'cli') {
@@ -67,6 +67,7 @@ require_once __DIR__ . '/Geo/Mmdb.php';
 require_once __DIR__ . '/Geo/Geo.php';
 require_once __DIR__ . '/Tracking/UserAgent.php';
 require_once __DIR__ . '/Tracking/Sources.php';
+require_once __DIR__ . '/Tracking/MetaNet.php';
 require_once __DIR__ . '/Tracking/Request.php';
 require_once __DIR__ . '/Tracking/Collector.php';
 require_once __DIR__ . '/Analytics/Range.php';

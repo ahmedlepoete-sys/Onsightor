@@ -41,6 +41,9 @@ return [
     'paid_mediums'  => ['cpc', 'ppc', 'paid', 'paidsearch', 'paid_search', 'paid-search', 'paidsocial', 'paid_social', 'paid-social', 'display', 'cpm', 'cpv', 'banner', 'ads', 'ad'],
     'email_mediums' => ['email', 'e-mail', 'e_mail', 'newsletter', 'mail'],
     'social_mediums'=> ['social', 'social-network', 'social_network', 'sm'],
-    // Ad click IDs: their presence marks a visit as paid; the values are never stored.
-    'click_ids'     => ['gclid', 'gbraid', 'wbraid', 'fbclid', 'msclkid', 'ttclid', 'twclid', 'li_fat_id', 'dclid'],
+    // Ad click IDs: only ever added to ad clicks, so their presence marks a visit as paid. Values are never stored.
+    'click_ids'     => ['gclid', 'gbraid', 'wbraid', 'msclkid', 'li_fat_id', 'dclid'],
+    // Click IDs these networks add to every outgoing link, ads and ordinary posts alike: they only say where the
+    // visitor came from. A Facebook ad still counts as paid when its link carries utm_medium=paid (or cpc, ...).
+    'social_click_ids' => ['fbclid' => 'Facebook', 'igshid' => 'Instagram', 'ttclid' => 'TikTok', 'twclid' => 'X (Twitter)'],
 ];

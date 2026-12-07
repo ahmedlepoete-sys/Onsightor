@@ -74,7 +74,7 @@ final class Sources
         return (string)preg_replace('~^www\.~', '', $h);
     }
 
-    public static function classify(string $refDomain, array $utm, bool $hasClickId): array
+    public static function classify(string $refDomain, array $utm, bool $hasClickId, ?string $socialClick = null): array
     {
         $L = self::lists();
         $src = strtolower(trim($utm['source'] ?? ''));
@@ -100,6 +100,7 @@ final class Sources
         foreach (['ai', 'search', 'social'] as $cat) {
             if (($r = self::matchDomain($refDomain, $L[$cat])) !== null) return [$cat, $r];
         }
+        if ($socialClick !== null && $src === '') return ['social', $socialClick];   // e.g. fbclid from the Facebook app, no referrer
         if (in_array($med, $L['social_mediums'], true)) return ['social', $name];
         if ($src !== '' || $refDomain !== '') return ['referral', $name];
         return ['direct', null];
