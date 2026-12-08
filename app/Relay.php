@@ -42,7 +42,7 @@ final class Relay
     {
         $d = (string)($site['domain'] ?? '');
         $local = $d === 'localhost' || str_ends_with($d, '.localhost') || str_ends_with($d, '.test');
-        return '<script defer src="' . $path . '?e=s.js" data-site="' . $site['site_id'] . '" data-relay="' . $path . '"' . ($local ? ' data-local="true"' : '') . '></script>';
+        return '<script data-cfasync="false" defer nowprocket data-no-optimize="1" data-no-defer="1" nitro-exclude src="' . $path . '?e=s.js" data-site="' . $site['site_id'] . '" data-relay="' . $path . '"' . ($local ? ' data-local="true"' : '') . '></script>';
     }
 
     /** The relay file: one PHP file for the tracked website's root (PHP 7.4 or newer). */

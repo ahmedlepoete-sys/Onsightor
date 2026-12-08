@@ -2,6 +2,9 @@
 (function (w, d) {
   'use strict';
   var sc = d.currentScript;
+  // Speed tools (Cloudflare Rocket Loader, "combine JavaScript" options) can run this file without currentScript,
+  // or inside a combined file whose tag has no data-site: then find our own tag on the page.
+  if (!sc || !sc.getAttribute('data-site')) sc = d.querySelector('script[data-site][data-api],script[data-site][data-relay],script[data-site][src*="s.js"]');
   if (!sc || w.__pa) return;
   w.__pa = 1;
   var site = sc.getAttribute('data-site');

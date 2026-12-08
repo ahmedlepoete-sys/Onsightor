@@ -2,7 +2,9 @@
 /** @var array $w @var ?string $newKey */
 $base = rtrim((string)config('app_url'), '/');
 $isLocal = $w['domain'] === 'localhost' || str_ends_with($w['domain'], '.localhost') || str_ends_with($w['domain'], '.test');
-$snippet = '<script defer src="' . $base . '/s.js" data-site="' . $w['site_id'] . '" data-api="' . $base . '/c.php"' . ($isLocal ? ' data-local="true"' : '') . '></script>';
+// data-cfasync / nowprocket / data-no-optimize / data-no-defer / nitro-exclude: speed tools (Cloudflare Rocket Loader,
+// WP Rocket, LiteSpeed Cache, NitroPack) leave the tracker alone, so visits are counted on page load.
+$snippet = '<script data-cfasync="false" defer nowprocket data-no-optimize="1" data-no-defer="1" nitro-exclude src="' . $base . '/s.js" data-site="' . $w['site_id'] . '" data-api="' . $base . '/c.php"' . ($isLocal ? ' data-local="true"' : '') . '></script>';
 $last = (int)($w['last_event_at'] ?? 0);
 ?>
 <div class="top"><div><h1 class="with-ico"><?= View::siteIcon($w, 26) ?><?= h($w['name']) ?></h1><span class="sub mono"><?= h($w['domain']) ?> · Site ID <?= h($w['site_id']) ?></span></div>
@@ -12,6 +14,7 @@ $last = (int)($w['last_event_at'] ?? 0);
   <h2>1. Tracking code</h2>
   <p>Paste this in the <code>&lt;head&gt;</code> of every page of <?= h($w['domain']) ?>:</p>
   <div class="code"><pre id="snip"><?= h($snippet) ?></pre><button class="btn sm" data-copy="snip">Copy</button></div>
+  <p class="sub">After adding it, clear your site's page cache (and Cloudflare's), or visitors keep getting pages without it. On WordPress, the free Onsightor plugin adds it for you and keeps speed plugins from delaying it. <a href="https://onsightor.com/docs#speed-tools" target="_blank" rel="noopener">Speed and cache tools</a></p>
   <p class="status <?= $last ? 'ok' : 'wait' ?>"><?= $last ? 'Receiving data · last hit ' . h(View::ago($last)) : 'Waiting for the first hit — open your site in a browser after installing.' ?></p>
   <details>
     <summary>Options, custom events and exclusions</summary>
