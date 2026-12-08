@@ -44,7 +44,7 @@
 </section>
 <?php elseif (UpdateCheck::enabled()): ?>
 <section class="card pad">
-  <p class="row-between"><span>You have the newest version<?= UpdateCheck::lastChecked() ? ' (checked ' . h(date('j M H:i', UpdateCheck::lastChecked())) . ')' : '' ?>.</span>
+  <p class="row-between"><span><?php if (UpdateCheck::lastError() !== ''): ?><strong>The last check failed</strong><?= UpdateCheck::lastChecked() ? ' (' . h(date('j M H:i', UpdateCheck::lastChecked())) . ')' : '' ?>: <?= h(UpdateCheck::lastError()) ?><?php else: ?>You have the newest version<?= UpdateCheck::lastChecked() ? ' (checked ' . h(date('j M H:i', UpdateCheck::lastChecked())) . ')' : '' ?>.<?php endif; ?></span>
   <form method="post" action="index.php?p=updates" class="inline"><?= Auth::csrfField() ?><input type="hidden" name="action" value="check"><button class="btn sm" type="submit">Check now</button></form></p>
 </section>
 <?php endif; ?>

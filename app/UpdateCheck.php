@@ -36,6 +36,12 @@ final class UpdateCheck
         return is_array($l) && isset($l['version']) && version_compare((string)$l['version'], APP_VERSION, '>') ? $l : null;
     }
 
+    /** Why the last check failed ('' when it worked). */
+    public static function lastError(): string
+    {
+        return (string)Db::setting('update_error', '');
+    }
+
     public static function lastChecked(): int
     {
         return (int)Db::setting('update_checked', '0');
@@ -50,8 +56,11 @@ final class UpdateCheck
         [$code, $body] = self::get(self::url() . '?v=' . rawurlencode(APP_VERSION), 65536, 8);
         $d = $code === 200 ? json_decode($body, true) : null;
         if (!is_array($d) || !preg_match('~^\d+\.\d+\.\d+$~', (string)($d['version'] ?? '')) || !self::trustedUrl((string)($d['url'] ?? ''))) {
+            Db::setSetting('update_error', $code === 0 ? 'onsightor.com could not be reached from this server.'
+                : ($code === 403 ? 'onsightor.com refused the request (HTTP 403), often a firewall or bot protection.' : 'onsightor.com gave no valid answer (HTTP ' . $code . ').'));
             return 'update check: no answer (' . $code . ')';
         }
+        Db::setSetting('update_error', '');
         $latest = [
             'version' => (string)$d['version'],
             'released' => mb_substr((string)($d['released'] ?? ''), 0, 40),

@@ -107,3 +107,5 @@ Onsightor's free edition is released under the [GNU Affero General Public Licens
 - If you let others use a changed version over a network, share your changes under the same licence.
 
 Bundled: Readex Pro font (SIL Open Font License) and country-flag-icons (MIT). Also included: the IP to Country Lite database by [DB-IP](https://db-ip.com) (CC BY 4.0) in `database/geo/`, so countries work straight after install. Settings → GeoIP can refresh it every month.
+
+**Name and logo:** the licence covers the code, not the name. Onsightor™ and its logo are trademarks: a fork or a paid service built on Onsightor needs its own name and logo. See the [trademark policy](https://onsightor.com/trademark).

@@ -680,7 +680,7 @@ switch ($p) {
                 } elseif ($action === 'check') {
                     try { Announcements::run(true); } catch (Throwable $e) { /* offline is fine */ }
                     $r = UpdateCheck::run(true);
-                    View::flash(UpdateCheck::available() ? 'A new version is available.' : (str_contains($r, 'no answer') ? 'Could not reach onsightor.com. Try again later.' : 'You have the newest version.'));
+                    View::flash(UpdateCheck::available() ? 'A new version is available.' : (str_contains($r, 'no answer') ? 'The check failed: ' . UpdateCheck::lastError() : 'You have the newest version.'), str_contains($r, 'no answer') ? 'err' : 'ok');
                 } elseif ($action === 'auto') {
                     // One click: download, check the signature, back up files and database, install.
                     if (!Auth::confirmPassword((string)($_POST['password'] ?? ''))) throw new RuntimeException('Password incorrect.');
