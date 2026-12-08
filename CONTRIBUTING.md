@@ -4,6 +4,7 @@ Thank you for helping. Bug reports, fixes, translations and guide improvements a
 
 ## Before you start
 
+- **No support:** issues asking for install, hosting or how-to help are closed. The [install guides](https://onsightor.com/docs) and [FAQ](https://onsightor.com/faq) are the only help.
 - **Bugs:** open an issue with your PHP version, hosting type (shared, CloudPanel, VPS…) and the steps to reproduce.
 - **Bigger changes:** open an issue first, so we can agree on the approach before you spend time on it.
 - **Security problems:** never in a public issue. See [SECURITY.md](SECURITY.md).

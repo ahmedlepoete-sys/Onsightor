@@ -165,6 +165,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && !$blocking) {
     <p><strong>Recommended:</strong> after signing in, open <em>Security</em> and turn on two-factor sign-in.</p>
     <?php if ($dataDir !== null): ?><p><strong>Your data</strong> is kept outside the website, in <code><?= h($dataDir) ?></code>. When you move servers, copy that folder too.</p><?php endif; ?>
     <p><strong>Next:</strong> set up the hourly cron job (see README.md or onsightor.com/docs). Countries work now; the city database downloads by itself.</p>
+    <?php if (edition() !== 'full'): ?><p class="sub">Help: the <a href="https://onsightor.com/docs" target="_blank" rel="noopener">install guides</a> and <a href="https://onsightor.com/faq" target="_blank" rel="noopener">FAQ</a> are the only support we offer.</p><?php endif; ?>
     <p><a class="btn primary" href="index.php?p=login">Sign in</a></p>
   <?php else: ?>
     <h2>1. Server check</h2>
@@ -180,7 +181,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && !$blocking) {
         <p>This server runs nginx, which ignores the .htaccess files that protect them. Add this one line to the site's nginx configuration:</p>
         <pre class="copy"><?= h($guide['lines']) ?></pre>
         <ol><?php foreach ($guide['steps'] as $st): ?><li><?= h($st) ?></li><?php endforeach; ?></ol>
-        <p class="sub">Simplest alternative: give Onsightor its own subdomain (like stats.example.com) with the <code>public</code> folder as its web root. Then nothing needs to be blocked.</p>
+        <p class="sub">Step by step for each host: <a href="https://onsightor.com/docs" target="_blank" rel="noopener">onsightor.com/docs</a> (the only support we offer). Simplest alternative: give Onsightor its own subdomain (like stats.example.com) with the <code>public</code> folder as its web root. Then nothing needs to be blocked.</p>
       </div>
     <?php endif; ?>
     <?php if ($blocking): ?>

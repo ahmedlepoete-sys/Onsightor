@@ -97,7 +97,7 @@ deploy/     nginx rules
 
 ## Contributing
 
-Bug reports, fixes and guide improvements are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Please report security problems privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
+**No support is offered.** The [install guides](https://onsightor.com/docs) and [FAQ](https://onsightor.com/faq) are the only help: issues asking for install or how-to help are closed. Bug reports, fixes and guide improvements are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Please report security problems privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
 
 ## Licence
 

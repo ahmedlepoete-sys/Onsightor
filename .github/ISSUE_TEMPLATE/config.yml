@@ -6,3 +6,6 @@ contact_links:
   - name: Install help
     url: https://onsightor.com/docs
     about: Step-by-step guides for every hosting panel, and the FAQ.
+  - name: Install or how-to help
+    url: https://onsightor.com/docs
+    about: No support is offered. The install guides and FAQ are the only help.

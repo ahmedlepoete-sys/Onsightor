@@ -96,6 +96,7 @@
           <a href="<?= View::url(['p' => 'settings']) ?>" <?= $page === 'settings' ? 'aria-current="page"' : '' ?>>Settings</a>
           <a href="<?= View::url(['p' => 'security']) ?>" <?= $page === 'security' ? 'aria-current="page"' : '' ?>>Security</a>
           <a href="<?= View::url(['p' => 'updates']) ?>" <?= $page === 'updates' ? 'aria-current="page"' : '' ?>>Updates <span class="ver">v<?= APP_VERSION ?></span></a>
+          <?php if (edition() !== 'full'): ?><a href="https://onsightor.com/docs" target="_blank" rel="noopener" title="No support is offered: the guides are the only help">Guides (the only help)</a><?php endif; ?>
           <form method="post" action="index.php?p=logout"><?= Auth::csrfField() ?><button type="submit">Sign out</button></form>
         </div>
       </details>
