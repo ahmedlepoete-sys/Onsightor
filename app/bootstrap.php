@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 define('APP_ROOT', dirname(__DIR__));
-define('APP_VERSION', '1.0.20');
+define('APP_VERSION', '1.0.30');
 
 // Never show PHP errors to visitors; they go to storage/logs/php-errors.log
 if (PHP_SAPI !== 'cli') {
@@ -105,6 +105,13 @@ require_once __DIR__ . '/Auth.php';
 require_once __DIR__ . '/Updater.php';
 require_once __DIR__ . '/Sites.php';
 require_once __DIR__ . '/Maintenance.php';
+require_once __DIR__ . '/Backup/Http.php';
+require_once __DIR__ . '/Backup/Archive.php';
+require_once __DIR__ . '/Backup/Dropbox.php';
+require_once __DIR__ . '/Backup/S3.php';
+require_once __DIR__ . '/Backup/Ftp.php';
+require_once __DIR__ . '/Backup/CloudBackup.php';
+require_once __DIR__ . '/Backup/Restore.php';
 require_once __DIR__ . '/View.php';
 
 set_exception_handler(function (Throwable $e) {

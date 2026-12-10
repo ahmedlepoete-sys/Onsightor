@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Weekly install report to onsightor.com (shown in the installer, Settings and the README).
+ * Install report to onsightor.com, twice a day (shown in the installer, Settings and the README).
  * Sends: a random ID made for this purpose, the version, the edition, the dashboard's domain,
  * how many websites it tracks, which premium features are switched on, and the licence key if any.
  * Never visitor data, IP addresses or the tracked websites' names.
@@ -43,11 +43,30 @@ final class Ping
         ];
     }
 
-    /** Called by the daily maintenance; sends at most once every 6 days. */
+    /** Twice a day; a little early, so the hourly cron job never skips a turn. */
+    private const EVERY = 12 * 3600 - 1800;
+
+    public static function due(): bool
+    {
+        return self::enabled() && (int)Db::setting('ping_last', '0') <= time() - self::EVERY;
+    }
+
+    /** Send after the page is sent (PHP-FPM), when cron is not set up. */
+    public static function lazy(): void
+    {
+        if (!function_exists('fastcgi_finish_request') || !self::due()) return;
+        Db::setSetting('ping_last', (string)time());   // no second report from a parallel page load
+        register_shutdown_function(function () {
+            if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+            try { self::run(true); } catch (Throwable $e) { app_log('install report: ' . $e->getMessage()); }
+        });
+    }
+
+    /** Called by cron every hour, the daily maintenance and lazily from the dashboard; sends twice a day. */
     public static function run(bool $force = false): string
     {
         if (!self::enabled()) return 'install report: off';
-        if (!$force && (int)Db::setting('ping_last', '0') > time() - 6 * 86400) return 'install report: sent recently';
+        if (!$force && !self::due()) return 'install report: sent recently';
         $url = (string)config('ping_url', 'https://onsightor.com/ping');
         $body = json_encode(self::payload(), JSON_UNESCAPED_SLASHES);
         $code = 0;

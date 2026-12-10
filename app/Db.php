@@ -40,7 +40,15 @@ final class Db
         return self::$pdo;
     }
 
-    public static function set(PDO $pdo): void { self::$pdo = $pdo; }
+    public static function set(PDO $pdo): void { self::$pdo = $pdo; self::$settingsCache = []; }
+
+    /** Close the connection (before a restore replaces the database file). */
+    public static function close(): void
+    {
+        if (self::$pdo !== null) { try { self::$pdo->exec('PRAGMA wal_checkpoint(TRUNCATE)'); } catch (Throwable) {} }
+        self::$pdo = null;
+        self::$settingsCache = [];
+    }
 
     /** Apply schema / migrations. Safe to run repeatedly. */
     public static function migrate(PDO $pdo): void

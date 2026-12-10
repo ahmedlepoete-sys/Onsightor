@@ -27,7 +27,7 @@
 <?php
   $short = ['pages' => 'Pages', 'sources' => 'Sources', 'campaigns' => 'Campaigns', 'locations' => 'Places', 'devices' => 'Devices', 'events' => 'Events', 'goals' => 'Goals', 'search' => 'Keywords'];
   $keep = isset($range) ? $range->query() + ['f' => $filters ?? []] : [];
-  $isManage = in_array($page, ['websites', 'website', 'settings', 'security', 'updates'], true);
+  $isManage = in_array($page, ['websites', 'website', 'settings', 'backups', 'security', 'updates'], true);
 ?>
 <?php if (is_demo()): ?>
 <div class="demo-bar" role="note">
@@ -94,6 +94,7 @@
         <div class="more-list">
           <a href="<?= View::url(['p' => 'websites']) ?>" <?= in_array($page, ['websites', 'website'], true) ? 'aria-current="page"' : '' ?>>Websites &amp; tracking code</a>
           <a href="<?= View::url(['p' => 'settings']) ?>" <?= $page === 'settings' ? 'aria-current="page"' : '' ?>>Settings</a>
+          <a href="<?= View::url(['p' => 'backups']) ?>" <?= $page === 'backups' ? 'aria-current="page"' : '' ?>>Backups</a>
           <a href="<?= View::url(['p' => 'security']) ?>" <?= $page === 'security' ? 'aria-current="page"' : '' ?>>Security</a>
           <a href="<?= View::url(['p' => 'updates']) ?>" <?= $page === 'updates' ? 'aria-current="page"' : '' ?>>Updates <span class="ver">v<?= APP_VERSION ?></span></a>
           <?php if (edition() !== 'full'): ?><a href="https://onsightor.com/docs" target="_blank" rel="noopener" title="No support is offered: the guides are the only help">Guides (the only help)</a><?php endif; ?>

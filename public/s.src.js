@@ -5,8 +5,14 @@
   // Speed tools (Cloudflare Rocket Loader, "combine JavaScript" options) can run this file without currentScript,
   // or inside a combined file whose tag has no data-site: then find our own tag on the page.
   if (!sc || !sc.getAttribute('data-site')) sc = d.querySelector('script[data-site][data-api],script[data-site][data-relay],script[data-site][src*="s.js"]');
-  if (!sc || w.__pa) return;
-  w.__pa = 1;
+  if (!sc) return;
+  // One tracker per site and server: the same line twice on a page counts once, but two different dashboards
+  // (another site ID or server) each get the visit. (Older trackers set __pa = 1.)
+  var seen = w.__pa;
+  if (!seen || typeof seen !== 'object') seen = w.__pa = {};
+  var key = sc.getAttribute('data-site') + '|' + (sc.getAttribute('data-relay') || sc.getAttribute('data-api') || sc.src);
+  if (seen[key]) return;
+  seen[key] = 1;
   var site = sc.getAttribute('data-site');
   // data-relay: tracking from the site's own domain through a relay file (see "Track from your own domain").
   var relay = sc.getAttribute('data-relay');
@@ -116,7 +122,7 @@
         .then(function (r) { return r.json(); }).then(function (c) { recCfg = c || { on: 0 }; rec(); }).catch(function () {});
       return;
     }
-    if (!recCfg.on || !recMatch(L.pathname)) return;
+    if (!recCfg.on || !recMatch(L.pathname) || w.__paRec) return;   // one recording per page
     recStarted = true;
     w.__paRec = { site: site, vid: vid, ep: U('r.php'), max: recCfg.m || 600, pv: function () { return cur ? cur.id : null; } };
     var s2 = d.createElement('script');
@@ -220,7 +226,16 @@
   }
 
   var q = (w.Analytics && w.Analytics.q) || [];
-  w.Analytics = { track: track, pageview: function () { pageview(true); } };
+  // Analytics.track() / .pageview() reach every tracker on the page.
+  var mine = { track: track, pageview: function () { pageview(true); } };
+  var list = w.Analytics && w.Analytics.__list;
+  if (list) list.push(mine);
+  else {
+    list = [mine];
+    w.Analytics = { __list: list, q: q,
+      track: function () { var a = arguments; for (var i = 0; i < list.length; i++) list[i].track.apply(null, a); },
+      pageview: function () { for (var i = 0; i < list.length; i++) list[i].pageview(); } };
+  }
   // Send the pageview right away (like Matomo/GA): if the site reloads or redirects the page just after it
   // opens, the first hit — with the real referrer (Google, Bing…) — is already recorded.
   if (sc.getAttribute('data-auto') !== 'false') pageview();

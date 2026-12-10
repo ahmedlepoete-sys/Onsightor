@@ -1,7 +1,7 @@
 <?php /** @var int $dbSize @var int $events @var ?string $geo @var array $backups */ ?>
 <div class="top"><h1>Settings</h1></div>
 <nav class="settings-nav" aria-label="Settings sections">
-  <a href="#data">Data &amp; privacy</a><?php if (has_premium()): ?><a href="#recordings">Recordings</a><?php endif; ?><a href="#geoip">GeoIP</a><a href="#telegram">Telegram alerts</a><?php if (has_premium()): ?><a href="#gsc">Search Console</a><?php endif; ?><a href="#system">System &amp; backups</a>
+  <a href="#data">Data &amp; privacy</a><?php if (has_premium()): ?><a href="#recordings">Recordings</a><?php endif; ?><a href="#geoip">GeoIP</a><a href="#telegram">Telegram alerts</a><?php if (has_premium()): ?><a href="#gsc">Search Console</a><?php endif; ?><a href="#system">System &amp; backups</a><a href="<?= View::url(['p' => 'backups']) ?>">Cloud backups &amp; restore</a>
   <a href="<?= View::url(['p' => 'security']) ?>">Password &amp; 2FA</a>
 </nav>
 
@@ -19,7 +19,7 @@
   <p class="sub">Your current IP as seen by this server: <code><?= h($_SERVER['REMOTE_ADDR'] ?? '') ?></code></p>
   <label class="check"><input type="checkbox" name="lazy_backup" <?= Db::setting('lazy_backup', '1') === '1' ? 'checked' : '' ?>> Make the daily backup when the dashboard opens if cron is not set up</label>
   <?php if (UpdateCheck::supported()): ?><label class="check"><input type="checkbox" name="update_check" value="1" <?= Db::setting('update_check', '1') === '1' ? 'checked' : '' ?>> Check for updates once a day <span class="sub">— asks onsightor.com for the newest version number, sending only the version installed here, and shows a bell when an update is ready.</span></label><?php endif; ?>
-  <?php if (Ping::enabled()): ?><p class="sub">Install report: once a week this install sends onsightor.com <code><?= h(json_encode(array_merge(Ping::payload(), ['k' => Ping::payload()['k'] !== '' ? '(your licence key)' : '']), JSON_UNESCAPED_SLASHES)) ?></code>: a random ID, the version, the edition, this dashboard's domain, the number of websites, the premium features switched on and the licence key if any. Never visitor data.</p><?php endif; ?>
+  <?php if (Ping::enabled()): ?><p class="sub">Install report: twice a day this install sends onsightor.com <code><?= h(json_encode(array_merge(Ping::payload(), ['k' => Ping::payload()['k'] !== '' ? '(your licence key)' : '']), JSON_UNESCAPED_SLASHES)) ?></code>: a random ID, the version, the edition, this dashboard's domain, the number of websites, the premium features switched on and the licence key if any. Never visitor data.</p><?php endif; ?>
   <button class="btn primary" type="submit">Save</button>
 </form>
 
@@ -188,6 +188,7 @@
     <tr><th>Proxy / real IP</th><td><code><?= h((string)config('trusted_proxy', 'none')) ?></code> <span class="sub">(change <code>trusted_proxy</code> in config/config.php: none, cloudflare, xff, x-real-ip)</span></td></tr>
     <tr><th>Last maintenance</th><td><?= ($lm = (int)Db::setting('last_maintenance', '0')) ? h(date('j M Y H:i', $lm)) : 'never' ?> <span class="sub">(retention cleanup, salt removal, backup)</span></td></tr>
     <tr><th>Backups</th><td><?php if (!$backups): ?>none yet<?php else: ?><?php foreach ($backups as $b): ?><span class="mono"><?= h(basename($b)) ?></span> (<?= number_format(filesize($b) / 1048576, 1) ?> MB)<br><?php endforeach; ?><span class="sub">in storage/backups/ — download them over SFTP.</span><?php endif; ?></td></tr>
+    <tr><th>Cloud backups</th><td><?php $cbs = CloudBackup::status(); ?><?= !empty($cbs['last_ok']) ? 'Last sent ' . h(View::ago((int)$cbs['last_ok'])) . '. ' : (CloudBackup::ready() ? '' : 'Not set up. ') ?><a href="<?= View::url(['p' => 'backups']) ?>">Automatic backups to Dropbox, S3 or FTP, and restore</a></td></tr>
   </table>
   <div class="btns">
     <form method="post" action="index.php?p=settings" class="inline"><?= Auth::csrfField() ?><input type="hidden" name="action" value="backup"><button class="btn" type="submit">Back up now</button></form>

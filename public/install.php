@@ -107,7 +107,76 @@ $defaultProxy = !empty($_SERVER['HTTP_CF_CONNECTING_IP']) ? 'cloudflare' : 'none
 $errors = [];
 $v = ['username' => 'admin', 'app_url' => $defaultUrl, 'timezone' => date_default_timezone_get(), 'trusted_proxy' => $defaultProxy];
 
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && !$blocking) {
+// ---------------------------------------------------------------- restore from a backup (new server)
+// Instead of creating an account: upload a backup, use one already in storage/backups, or fetch one from Dropbox.
+$restoreErr = null;
+$rdbx = $_SESSION['rdbx'] ?? null;          // ['key', 'verifier'?, 'url'?, 'token'?, 'folder']
+$rdbxList = null;
+$serverFiles = [];
+foreach (array_unique(array_filter([APP_ROOT . '/storage/backups', $dataDir !== null ? $dataDir . '/storage/backups' : null])) as $d) {
+    foreach (BackupRestore::localFiles($d) as $f) $serverFiles[$f['name']] = $f;
+}
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['restore']) && !$blocking) {
+    try {
+        if (!hash_equals($_SESSION['csrf'], (string)($_POST['_csrf'] ?? ''))) throw new RuntimeException('Session expired, try again.');
+        $ra = (string)$_POST['restore'];
+        if ($ra === 'dbx_key') {
+            $key = trim((string)($_POST['app_key'] ?? ''));
+            if (!preg_match('~^[A-Za-z0-9]{5,40}$~', $key)) throw new RuntimeException('Enter the Dropbox app key you used on the old server.');
+            $_SESSION['rdbx_key'] = $key;
+        } elseif ($ra === 'dbx_code') {
+            $key = BackupDropbox::APP_KEY !== '' ? BackupDropbox::APP_KEY : (string)($_SESSION['rdbx_key'] ?? '');
+            $sub = trim((string)($_POST['folder'] ?? ''), '/ ');
+            $folder = !empty($_POST['use_folder']) ? CloudBackup::FOLDER . ($sub !== '' ? '/' . $sub : '') : $sub;
+            $_SESSION['rdbx'] = $rdbx = ['key' => $key, 'token' => BackupDropbox::finish($key, (string)($_POST['code'] ?? '')), 'folder' => $folder];
+        } elseif ($ra === 'dbx_reset') {
+            unset($_SESSION['rdbx'], $_SESSION['rdbx_key']); $rdbx = null;
+        } elseif ($ra === 'go') {
+            if (edition() !== 'full' && empty($_POST['accept'])) throw new RuntimeException('Please accept the Onsightor Free Licence to install.');
+            $appUrl = rtrim(trim((string)($_POST['app_url'] ?? $defaultUrl)), '/');
+            if (!filter_var($appUrl, FILTER_VALIDATE_URL)) throw new RuntimeException('Enter the full URL of this folder, e.g. https://stats.example.com');
+            @set_time_limit(0);
+            $zip = BackupArchive::tmpDir() . '/incoming-' . bin2hex(random_bytes(4)) . '.zip';
+            $src = (string)($_POST['source'] ?? '');
+            try {
+                if ($src === 'upload') {
+                    $f = $_FILES['backup'] ?? null;
+                    if (!$f || ($f['error'] ?? 4) !== UPLOAD_ERR_OK) throw new RuntimeException(in_array((int)($f['error'] ?? 4), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) ? 'The file is larger than this server accepts (' . ini_get('upload_max_filesize') . '). Put it in storage/backups instead and reload this page.' : 'Choose your backup .zip file.');
+                    if (!move_uploaded_file($f['tmp_name'], $zip)) throw new RuntimeException('Could not save the upload.');
+                } elseif ($src === 'server') {
+                    $name = basename((string)($_POST['name_server'] ?? ''));
+                    if (!isset($serverFiles[$name]) || !copy($serverFiles[$name]['path'], $zip)) throw new RuntimeException('Choose one of the backups found on this server.');
+                } elseif ($src === 'dropbox' && !empty($rdbx['token'])) {
+                    $name = basename((string)($_POST['name_dropbox'] ?? ''));
+                    if (!BackupArchive::isOurs($name)) throw new RuntimeException('Choose a backup.');
+                    (new BackupDropbox(['app_key' => $rdbx['key'], 'refresh_token' => $rdbx['token'], 'folder' => $rdbx['folder']]))->get($name, $zip);
+                } else {
+                    throw new RuntimeException('Choose a backup.');
+                }
+                BackupArchive::inspect($zip);
+                $dbPath = $dataDir !== null ? $dataDir . '/database/analytics.sqlite'
+                    : APP_ROOT . '/database/' . ($exposed ? 'analytics-' . bin2hex(random_bytes(6)) : 'analytics') . '.sqlite';
+                $base = ['app_url' => $appUrl, 'timezone' => date_default_timezone_get(), 'secret' => bin2hex(random_bytes(32)), 'trusted_proxy' => $defaultProxy, 'db_path' => $dbPath];
+                if ($dataDir !== null) $base['storage_dir'] = $dataDir . '/storage';
+                BackupRestore::apply($zip, 'all', $base, APP_ROOT . '/config/config.php');
+                file_put_contents(APP_ROOT . '/config/installed.lock', gmdate('c') . " (restored from a backup)\n");
+                $done = $restored = true;
+                $selfDeleted = @unlink(__FILE__);
+                session_destroy();
+            } finally {
+                @unlink($zip);
+            }
+        }
+    } catch (Throwable $e) {
+        $restoreErr = $e->getMessage();
+    }
+}
+if (!empty($rdbx['token']) && empty($done)) {
+    try { $rdbxList = CloudBackup::list(new BackupDropbox(['app_key' => $rdbx['key'], 'refresh_token' => $rdbx['token'], 'folder' => $rdbx['folder']])); }
+    catch (Throwable $e) { $restoreErr = $e->getMessage(); }
+}
+
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && !$blocking && !isset($_POST['restore'])) {
     if (!hash_equals($_SESSION['csrf'], (string)($_POST['_csrf'] ?? ''))) $errors[] = 'Session expired, try again.';
     foreach ($v as $k => $_) $v[$k] = trim((string)($_POST[$k] ?? ''));
     $pass = (string)($_POST['password'] ?? '');
@@ -117,6 +186,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && !$blocking) {
     if (!filter_var($v['app_url'], FILTER_VALIDATE_URL)) $errors[] = 'Enter the full URL of this folder, e.g. https://stats.example.com';
     if (!in_array($v['timezone'], DateTimeZone::listIdentifiers(), true)) $errors[] = 'Choose a valid timezone.';
     if (!in_array($v['trusted_proxy'], ['none', 'cloudflare', 'xff', 'x-real-ip'], true)) $errors[] = 'Invalid proxy setting.';
+    if (edition() !== 'full' && empty($_POST['accept'])) $errors[] = 'Please accept the Onsightor Free Licence to install.';
 
     if (!$errors) {
         // Outside the website when possible; otherwise in database/, under a name nobody can guess.
@@ -160,7 +230,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && !$blocking) {
 <div class="card pad">
   <div class="brand dark"><span class="logo"></span><?= h(app_name()) ?> — installation</div>
   <?php if (!empty($done)): ?>
-    <h1>Installed</h1>
+    <h1><?= !empty($restored) ? 'Restored' : 'Installed' ?></h1>
+    <?php if (!empty($restored)): ?><p><strong>Your backup is back in place.</strong> Sign in with the username and password from your old server. Your websites, statistics, settings and automatic backups are as they were.</p><?php endif; ?>
     <p>Your dashboard is ready. <?= !empty($selfDeleted) ? 'The installer has deleted itself.' : 'The installer is locked; delete <code>public/install.php</code> from the server when you can.' ?></p>
     <p><strong>Recommended:</strong> after signing in, open <em>Security</em> and turn on two-factor sign-in.</p>
     <?php if ($dataDir !== null): ?><p><strong>Your data</strong> is kept outside the website, in <code><?= h($dataDir) ?></code>. When you move servers, copy that folder too.</p><?php endif; ?>
@@ -188,6 +259,47 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && !$blocking) {
       <div class="flash err">Fix the items marked ✗, then <a href="install.php">check again</a>.</div>
       <p><a class="btn primary" href="install.php">Check again</a></p>
     <?php else: ?>
+
+      <details class="restore-box"<?= isset($_POST['restore']) || $rdbx ? ' open' : '' ?>>
+        <summary><strong>Moving servers? Restore from a backup</strong> instead of starting empty</summary>
+        <?php if ($restoreErr): ?><div class="flash err"><?= h($restoreErr) ?></div><?php endif; ?>
+        <p class="sub">Your websites, statistics, users and settings come back as they were. Sign in afterwards with your old username and password.</p>
+        <h3>Is your backup in Dropbox?</h3>
+        <?php $rkey = BackupDropbox::APP_KEY !== '' ? BackupDropbox::APP_KEY : (string)($_SESSION['rdbx_key'] ?? ''); ?>
+        <?php if (empty($rdbx['token']) && $rkey === ''): ?>
+        <form method="post" class="form"><input type="hidden" name="_csrf" value="<?= h($_SESSION['csrf']) ?>"><input type="hidden" name="restore" value="dbx_key">
+          <label>Dropbox app key (the one from your old server)<input name="app_key" autocomplete="off" spellcheck="false"></label>
+          <button class="btn" type="submit">Next</button></form>
+        <?php elseif (empty($rdbx['token'])): ?>
+          <p><a class="btn" href="<?= h(BackupDropbox::pendingLink($rkey)) ?>" target="_blank" rel="noopener noreferrer">Get Dropbox auth code</a> <span class="sub">Sign in, click Allow and copy the code.</span></p>
+          <form method="post" class="form"><input type="hidden" name="_csrf" value="<?= h($_SESSION['csrf']) ?>"><input type="hidden" name="restore" value="dbx_code">
+            <label>Dropbox auth code<input name="code" placeholder="Paste the code here" required autocomplete="off"></label>
+            <label class="check"><input type="checkbox" name="use_folder" value="1" checked> Backups are in the folder named <strong><?= h(CloudBackup::FOLDER) ?></strong></label>
+            <label>Sub-folder, if you set one<input name="folder" spellcheck="false"></label>
+            <button class="btn primary" type="submit">Connect</button></form>
+        <?php else: ?>
+          <p class="sub">Dropbox is connected: choose “From your Dropbox” below.</p>
+          <form method="post" class="inline"><input type="hidden" name="_csrf" value="<?= h($_SESSION['csrf']) ?>"><input type="hidden" name="restore" value="dbx_reset"><button class="btn sm" type="submit">Use another Dropbox</button></form>
+        <?php endif; ?>
+        <h3>Choose the backup</h3>
+        <form method="post" enctype="multipart/form-data" class="form">
+          <input type="hidden" name="_csrf" value="<?= h($_SESSION['csrf']) ?>"><input type="hidden" name="restore" value="go">
+          <label class="check"><input type="radio" name="source" value="upload" <?= $rdbxList === null ? 'checked' : '' ?>> Upload the backup file (.zip, up to <?= h((string)ini_get('upload_max_filesize')) ?>)</label>
+          <input type="file" name="backup" accept=".zip" aria-label="Backup file">
+          <?php if ($serverFiles): ?>
+          <label class="check"><input type="radio" name="source" value="server"> A backup already on this server</label>
+          <select name="name_server" aria-label="Backup on this server"><?php foreach ($serverFiles as $f): ?><option value="<?= h($f['name']) ?>"><?= h($f['name']) ?> (<?= number_format($f['size'] / 1048576, 1) ?> MB)</option><?php endforeach; ?></select>
+          <?php else: ?><p class="sub">Bigger file? Put it in the <code>storage/backups</code> folder and reload this page.</p><?php endif; ?>
+          <?php if ($rdbxList !== null): ?>
+          <label class="check"><input type="radio" name="source" value="dropbox" checked> From your Dropbox</label>
+          <?php if ($rdbxList): ?><select name="name_dropbox" aria-label="Backup in Dropbox"><?php foreach ($rdbxList as $f): ?><option value="<?= h($f['name']) ?>"><?= h(date('j M Y H:i', (int)$f['time'])) ?> · <?= number_format($f['size'] / 1048576, 1) ?> MB · <?= h($f['scope']) ?></option><?php endforeach; ?></select>
+          <?php else: ?><p class="sub">No backups found in that Dropbox folder.</p><?php endif; ?>
+          <?php endif; ?>
+          <label>Dashboard URL<input name="app_url" value="<?= h($v['app_url']) ?>" required></label>
+          <?php if (edition() !== 'full'): ?><label class="check"><input type="checkbox" name="accept" value="1"> I accept the <a href="https://onsightor.com/licence" target="_blank" rel="noopener">Onsightor Free Licence</a>.</label><?php endif; ?>
+          <button class="btn primary" type="submit">Restore</button>
+        </form>
+      </details>
       <h2>2. Administrator &amp; settings</h2>
       <?php foreach ($errors as $e): ?><div class="flash err"><?= h($e) ?></div><?php endforeach; ?>
       <form method="post" class="form">
@@ -210,7 +322,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && !$blocking) {
             </select></label>
         </div>
         <p class="sub">Only choose a proxy option if your site really is behind it — otherwise visitors could fake their IP.</p>
-        <p class="sub">Once a week this install tells onsightor.com it exists: a random ID, the version, the edition, this dashboard's domain, how many websites it tracks and which premium features are on. Never visitor data, IP addresses or your websites' names.</p>
+        <p class="sub">Twice a day this install tells onsightor.com it exists: a random ID, the version, the edition, this dashboard's domain, how many websites it tracks and which premium features are on. Never visitor data, IP addresses or your websites' names.</p>
+        <?php if (edition() !== 'full'): ?>
+        <label class="check"><input type="checkbox" name="accept" value="1" required> I accept the <a href="https://onsightor.com/licence" target="_blank" rel="noopener">Onsightor Free Licence</a> (also in the <code>LICENSE</code> file): free only for websites I own and run myself, up to 5; no changes, hosting for others, reselling, sharing or publishing. Breaking it can get my installation and all my domains banned.</label>
+        <?php endif; ?>
         <button class="btn primary" type="submit">Install</button>
       </form>
     <?php endif; ?>

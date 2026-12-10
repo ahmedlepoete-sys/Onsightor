@@ -1,0 +1,12 @@
+Onsightor includes the following parts made by others. Each keeps its own licence.
+
+Readex Pro font
+  Copyright 2019 The Readex Pro Project Authors (https://github.com/ThomasJockin/readexpro)
+  SIL Open Font License 1.1: public/assets/fonts/OFL-Readex-Pro.txt
+
+country-flag-icons (country flags)
+  MIT License: public/assets/flags/LICENSE.txt
+
+IP to Country Lite and IP to City Lite databases by DB-IP (https://db-ip.com)
+  Creative Commons Attribution 4.0 International: database/geo/DBIP-LICENSE.txt
+  Onsightor shows "IP Geolocation by DB-IP" with a link to db-ip.com next to location reports.

@@ -6,6 +6,7 @@
  *   - GeoIP database: checked daily, downloaded when DB-IP publishes a new month (if enabled)
  *   - daily summary tables (fast long periods): every run, a few minutes at most
  *   - website favicons: fetched when a site is added; missing ones retried every 6 h, others refreshed weekly
+ *   - cloud backups (Dropbox, S3-compatible, FTP/SFTP): hourly, daily or weekly, as set on the Backups page
  *   - Telegram: "tracking stopped" alerts every run, weekly summary on Monday morning
  *
  * CloudPanel: Sites → your site → Cron Jobs → add (every hour at minute 17):
@@ -31,6 +32,10 @@ if (has_premium() && !in_array('--no-gsc', $argv, true)) {
             try { $out[] = 'GSC ' . $s['domain'] . ': ' . Gsc::syncSite($s) . ' rows'; } catch (Throwable $e) { $out[] = 'GSC ' . $s['domain'] . ' failed: ' . $e->getMessage(); }
         }
     }
+}
+if (Ping::due()) { try { $out[] = Ping::run(); } catch (Throwable $e) { $out[] = 'install report failed: ' . $e->getMessage(); } }
+if (!in_array('--no-backup', $argv, true) && ($force ? CloudBackup::ready() : CloudBackup::due())) {
+    try { $out[] = CloudBackup::run(); } catch (Throwable $e) { $out[] = 'cloud backup failed: ' . $e->getMessage(); }
 }
 if ($force ? GeoUpdate::mode() !== 'off' : GeoUpdate::due()) {
     try { $out[] = GeoUpdate::run(); } catch (Throwable $e) { $out[] = 'GeoIP update failed: ' . $e->getMessage(); }

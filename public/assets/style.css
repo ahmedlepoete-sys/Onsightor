@@ -764,3 +764,22 @@ html.player-full, html.player-full body { overflow: hidden; }
 .guide ol{margin:8px 0 8px 18px;padding:0}
 .guide li{margin:4px 0}
 pre.copy{white-space:pre-wrap;word-break:break-all;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:12.5px;user-select:all;margin:8px 0}
+
+/* Backups page */
+.bk-f { display: none; border: 1px solid var(--line, #e3e6ea); border-radius: 8px; padding: 12px 14px; margin: 10px 0; }
+.bk-dest:has(input[value="dropbox"]:checked) .bk-dropbox,
+.bk-dest:has(input[value="s3"]:checked) .bk-s3,
+.bk-dest:has(input[value="ftp"]:checked) .bk-ftp { display: block; }
+.bk-except { display: none; margin: 4px 0 8px 26px; }
+.bk-form:has(input[name="scope"][value="custom"]:checked) .bk-except { display: block; }
+.bk-dbx { margin-top: 12px; }
+.bk-restore summary { list-style: none; cursor: pointer; display: inline-block; }
+.bk-restore summary::-webkit-details-marker { display: none; }
+.bk-restore[open] form { margin-top: 8px; min-width: 260px; }
+.restore-box { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin: 0 0 18px; }
+.restore-box summary { cursor: pointer; }
+.restore-box[open] summary { margin-bottom: 8px; }
+.bk-list td { vertical-align: middle; }
+.bk-list td:last-child { text-align: right; }
+#restore h3 { margin-top: 22px; }
+.restore-box h3 { margin: 18px 0 8px; font-size: 16px; }

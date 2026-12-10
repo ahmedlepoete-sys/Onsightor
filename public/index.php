@@ -100,6 +100,8 @@ $redirect = function (string $to): never { header('Location: ' . $to); exit; };
 $catchUp = function (int $siteId, float $sec) { if (is_demo()) return; try { (new Aggregator())->catchUp($siteId, $sec); } catch (Throwable $e) { app_log('Aggregator: ' . $e->getMessage()); } };
 if (!$isPost && $site && in_array($p, ['overview', 'report', 'visits'], true)) $catchUp((int)$site['id'], 1.0);
 if (!is_demo() && !$isPost && in_array($p, ['', 'overview', 'sites', 'websites'], true)) { try { GeoUpdate::lazy(); } catch (Throwable $e) { app_log('GeoIP: ' . $e->getMessage()); } }
+if (!is_demo() && !$isPost && in_array($p, ['', 'overview', 'sites', 'websites'], true)) { try { Ping::lazy(); } catch (Throwable $e) { app_log('install report: ' . $e->getMessage()); } }
+if (!is_demo() && !$isPost && in_array($p, ['', 'overview', 'sites', 'websites'], true)) { try { CloudBackup::lazy(); } catch (Throwable $e) { app_log('cloud backup: ' . $e->getMessage()); } }
 if (!is_demo() && !$isPost && in_array($p, ['', 'overview', 'sites', 'websites'], true)) { try { Favicons::lazy(); } catch (Throwable $e) { app_log('favicon: ' . $e->getMessage()); } }
 $realtime = function (int $siteId): array {
     $rt = (new Stats($siteId))->realtime();
@@ -449,6 +451,78 @@ switch ($p) {
         if (Gsc::configured()) { try { $gscProps = Gsc::properties(); } catch (Throwable $e) { $gscErr = $e->getMessage(); } }
         View::render('website', ['title' => $w['name'], 'w' => $w, 'sites' => $sites, 'site' => $site, 'page' => 'websites', 'newKey' => $newKey, 'newReadKey' => $newReadKey,
             'gscProps' => $gscProps, 'gscErr' => $gscErr]);
+        break;
+
+    case 'backups':
+        $cb = CloudBackup::settings();
+        if ($isPost) {
+            $action = (string)($_POST['action'] ?? '');
+            $to = View::url(['p' => 'backups']);
+            try {
+                if ($action === 'save') {
+                    $cb = CloudBackup::fromForm($_POST);
+                    $code = trim((string)($_POST['dropbox']['code'] ?? ''));
+                    if ($cb['dest'] === 'dropbox' && !empty($_POST['dbx_remove'])) {
+                        $cb['dropbox']['refresh_token'] = '';
+                        CloudBackup::save($cb);
+                        View::flash('Dropbox disconnected. Backups already there stay in your Dropbox.');
+                    } elseif ($cb['dest'] === 'dropbox' && $code !== '') {
+                        $cb['dropbox']['refresh_token'] = BackupDropbox::finish(BackupDropbox::appKey($cb['dropbox']), $code);
+                        CloudBackup::save($cb);
+                        View::flash('Dropbox connected. ' . CloudBackup::destination($cb)->test());
+                    } else {
+                        CloudBackup::save($cb);
+                        if (!empty($_POST['test']) && $cb['dest'] !== '') {
+                            if (!CloudBackup::ready($cb)) throw new RuntimeException($cb['dest'] === 'dropbox' ? 'Saved. Now click “Get Dropbox auth code”, then paste the code.' : 'Saved, but some connection details are missing.');
+                            $d = CloudBackup::destination($cb);
+                            View::flash('Saved. ' . $d->test());
+                            CloudBackup::remember($d, $cb);
+                        } else {
+                            View::flash('Backup settings saved.');
+                        }
+                    }
+                } elseif ($action === 'run') {
+                    @set_time_limit(0);
+                    View::flash(ucfirst(preg_replace('~^cloud backup: ~', 'Backup done: ', CloudBackup::run(true))));
+                } elseif ($action === 'restore' || $action === 'restore_upload') {
+                    if (!Auth::confirmPassword((string)($_POST['password'] ?? ''))) throw new RuntimeException('Password incorrect.');
+                    @set_time_limit(0);
+                    $mode = ($_POST['mode'] ?? '') === 'essential' ? 'essential' : 'all';
+                    $tmp = BackupArchive::tmpDir() . '/incoming-' . bin2hex(random_bytes(4)) . '.zip';
+                    try {
+                        if ($action === 'restore_upload') {
+                            $f = $_FILES['backup'] ?? null;
+                            if (!$f || ($f['error'] ?? 4) !== UPLOAD_ERR_OK) throw new RuntimeException(in_array((int)($f['error'] ?? 4), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) ? 'The file is larger than this server accepts (' . ini_get('upload_max_filesize') . '). Put it in storage/backups over SFTP instead.' : 'Choose a backup .zip file.');
+                            if (!move_uploaded_file($f['tmp_name'], $tmp)) throw new RuntimeException('Could not save the upload.');
+                        } else {
+                            $name = basename((string)($_POST['name'] ?? ''));
+                            if (($_POST['where'] ?? '') === 'local') {
+                                $src = storage_dir('backups') . '/' . $name;
+                                if (!preg_match('~^(onsightor-backup-|before-restore-)[A-Za-z0-9-]+\.zip$~', $name) || !is_file($src)) throw new RuntimeException('That backup is no longer there.');
+                                if (!copy($src, $tmp)) throw new RuntimeException('Could not copy the backup.');
+                            } else {
+                                if (!BackupArchive::isOurs($name)) throw new RuntimeException('Unknown backup.');
+                                CloudBackup::destination($cb)->get($name, $tmp);
+                            }
+                        }
+                        $safety = BackupRestore::inPlace($tmp, $mode);
+                    } finally {
+                        @unlink($tmp);
+                    }
+                    View::flash(($mode === 'all' ? 'Everything was restored' : 'The database and settings were restored') . '. To undo, restore ' . $safety . ' from the list below.');
+                }
+            } catch (Throwable $e) {
+                View::flash($e->getMessage(), str_starts_with($e->getMessage(), 'Saved') ? 'warn' : 'err');
+            }
+            $redirect($to);
+        }
+        $remote = null; $remoteErr = null;
+        if (CloudBackup::ready($cb)) {
+            try { $remote = CloudBackup::list(); } catch (Throwable $e) { $remoteErr = $e->getMessage(); }
+        }
+        View::render('backups', ['title' => 'Backups', 'sites' => $sites, 'site' => $site, 'page' => 'backups', 'cb' => $cb, 'status' => CloudBackup::status(), 'remote' => $remote, 'remoteErr' => $remoteErr,
+            'local' => BackupRestore::localFiles(),
+            'dbxLink' => BackupDropbox::appKey($cb['dropbox']) !== '' && $cb['dropbox']['refresh_token'] === '' ? BackupDropbox::pendingLink(BackupDropbox::appKey($cb['dropbox'])) : null]);
         break;
 
     case 'settings':
