@@ -16,10 +16,11 @@ See who visits, where they come from, and what they do on every page.</p>
 </p>
 
 <p align="center">
-  <img alt="Licence: AGPL-3.0" src="https://img.shields.io/badge/licence-AGPL--3.0-2E3AC2">
+  <img alt="Licence: Onsightor Free Licence" src="https://img.shields.io/badge/licence-Onsightor%20Free%20Licence-2E3AC2">
   <img alt="PHP 8.2+" src="https://img.shields.io/badge/PHP-8.2%2B-1C1B3A">
   <img alt="Database: SQLite" src="https://img.shields.io/badge/database-SQLite-1C1B3A">
   <img alt="No cookies" src="https://img.shields.io/badge/cookies-none-F5C518">
+  <img alt="Automatic backups" src="https://img.shields.io/badge/backups-automatic-1C1B3A">
 </p>
 
 ![The Onsightor overview: visitors, pageviews, visits, bounce rate and time per visit above a chart](https://onsightor.com/assets/img/overview.webp)
@@ -41,6 +42,7 @@ The free version is free forever: up to 5 websites, one account, and no limit on
 - **Filters and notes:** click any row to filter every report; mark launches on the chart.
 - **Tracking from your own domain:** use a one-file relay, a few nginx lines or the WordPress plugin. Pages never mention your dashboard, and ad blockers rarely block it.
 - **Secure by default:** two-factor sign-in, a lockout after failed attempts, sessions renewed daily, and private folders checked by the installer.
+- **Automatic backups, free:** every hour, day or week to Dropbox, S3-compatible storage (Amazon S3, Cloudflare R2, Backblaze B2, Wasabi…) or your own FTP/SFTP server. Back up the essential files, the whole folder, or the whole folder except what you choose. Restore in one click, also from the installer on a new server.
 - **One-click updates:** a bell when a new version is out, signed packages, database and files backed up first, one-click rollback.
 
 Coming as an optional premium add-on: session recordings, Google Search Console keywords, more websites and more accounts.
@@ -53,7 +55,7 @@ Coming as an optional premium add-on: session recordings, Google Search Console 
 
 ## Install
 
-1. [Download the latest release](https://onsightor.com/download) (or clone this repository) and unzip it. You get a folder named `onsightor`; rename it if you like, for example `stats`.
+1. [Download the latest release](https://onsightor.com/download) and unzip it. You get a folder named `onsightor`; rename it if you like, for example `stats`.
 2. Upload it to your site (`example.com/stats`), or to its own subdomain with the document root set to its `public` folder.
 3. On nginx, add the rules from `deploy/nginx-cloudpanel.conf` so the private folders can't be downloaded. Apache and LiteSpeed use the included `.htaccess` files.
 4. Open `https://example.com/stats/`. The installer checks your server, makes sure the private folders really can't be downloaded, and creates your account.
@@ -71,7 +73,7 @@ Step-by-step guides for cPanel, hPanel, Plesk, DirectAdmin, CloudPanel, a VPS an
 - No cookies. Returning visitors are recognised with one random ID kept in the visited site's own browser storage, and you can switch that off.
 - IP addresses are used only for the country lookup and bot filtering, and are never stored.
 - Visitor data never leaves your server.
-- Once a week each install sends onsightor.com a short report. It contains a random install ID, the version and edition, the dashboard's domain, the number of websites, which premium features are on, and the licence key if any. It never contains visitor data. Settings shows exactly what is sent.
+- Twice a day each install sends onsightor.com a short report. It contains a random install ID, the version and edition, the dashboard's domain, the number of websites, which premium features are on, and the licence key if any. It never contains visitor data. Settings shows exactly what is sent.
 
 ## Updating
 
@@ -83,6 +85,17 @@ Without internet access on the server, download the release from [onsightor.com/
 - Every file is checked against its checksum.
 - A backup is taken first, and you can roll back in one click.
 
+## Backups
+
+Turn on automatic backups under **Manage → Backups**. They are free in every edition.
+
+- **Where:** Dropbox (click *Get Dropbox auth code*, allow, paste the code), S3-compatible storage, or an FTP, FTPS or SFTP server, in a folder named *Onsightor Backups*.
+- **What:** essential files only (the database and `config/config.php`, small), everything (the whole Onsightor folder), or everything except what you choose. City and country databases, cached icons, logs and session recordings are never included. Backups are not encrypted, so keep the destination private.
+- **When:** every hour, day or week, keeping the newest copies.
+- **Restore:** pick a backup and choose *Restore everything* or *Restore database and settings only*. A safety copy is made first, so a restore can be undone. On a new server, the installer offers *Restore from a backup*.
+
+Step by step with screenshots: [onsightor.com/docs#backups](https://onsightor.com/docs#backups).
+
 ## Project layout
 
 ```
@@ -90,22 +103,25 @@ app/        PHP code (no framework, no Composer dependencies)
 public/     the only folder served to the web: dashboard, tracker (s.js, source in s.src.js), collector
 config/     settings, written by the installer
 database/   the SQLite database and the optional GeoIP file
-storage/    backups, logs, sessions
+storage/    local backups, logs, sessions
 cron/       cron.php, the hourly job
 deploy/     nginx rules
 ```
 
-## Contributing
+## Bugs and security
 
-**No support is offered.** The [install guides](https://onsightor.com/docs) and [FAQ](https://onsightor.com/faq) are the only help: issues asking for install or how-to help are closed. Bug reports, fixes and guide improvements are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Please report security problems privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
+**No support is offered.** The [install guides](https://onsightor.com/docs) and [FAQ](https://onsightor.com/faq) are the only help: issues asking for install or how-to help are closed. Bug reports are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Please report security problems privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
 
 ## Licence
 
-Onsightor's free edition is released under the [GNU Affero General Public License v3](LICENSE).
+Onsightor's free edition is free forever, but it is **not open source**: it comes under the [Onsightor Free Licence](LICENSE).
 
-- You can use it on any website, including commercial ones, and change it.
-- If you let others use a changed version over a network, share your changes under the same licence.
+- Use it for free, only for websites you own and run yourself (personal or your own business): up to 5 websites and one account per install.
+- You may not change it (except the settings in `config/config.php`), install or host it for anyone else (clients included), sell, resell, share or publish it, offer it as a service, or remove its limits and notices.
+- If you break the licence, your installation can be banned and stop receiving updates, and your domains can be banned.
 
-Bundled: Readex Pro font (SIL Open Font License) and country-flag-icons (MIT). Also included: the IP to Country Lite database by [DB-IP](https://db-ip.com) (CC BY 4.0) in `database/geo/`, so countries work straight after install. Settings → GeoIP can refresh it every month.
+Versions up to 1.0.24 were released under the GNU AGPL v3; from 1.0.25 Onsightor uses the Onsightor Free Licence.
 
-**Name and logo:** the licence covers the code, not the name. Onsightor™ and its logo are trademarks: a fork or a paid service built on Onsightor needs its own name and logo. See the [trademark policy](https://onsightor.com/trademark).
+Bundled, under their own licences (see [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)): Readex Pro font (SIL Open Font License), country-flag-icons (MIT) and the IP to Country Lite database by [DB-IP](https://db-ip.com) (CC BY 4.0), so countries work straight after install.
+
+**Name and logo:** Onsightor™ and its logo are trademarks. See the [trademark policy](https://onsightor.com/trademark).

@@ -1,20 +1,18 @@
 # Contributing to Onsightor
 
-Thank you for helping. Bug reports, fixes, translations and guide improvements are all welcome.
+Thank you for helping make Onsightor better.
 
-## Before you start
+## What's welcome
+
+- **Bug reports:** open an issue with your Onsightor version (Manage → Updates), PHP version, hosting type (shared, CloudPanel, VPS…) and the steps to reproduce.
+- **Mistakes in a guide:** open an issue, or use https://onsightor.com/contact.
+- **Ideas:** open a feature idea issue.
+
+## Before you open an issue
 
 - **No support:** issues asking for install, hosting or how-to help are closed. The [install guides](https://onsightor.com/docs) and [FAQ](https://onsightor.com/faq) are the only help.
-- **Bugs:** open an issue with your PHP version, hosting type (shared, CloudPanel, VPS…) and the steps to reproduce.
-- **Bigger changes:** open an issue first, so we can agree on the approach before you spend time on it.
 - **Security problems:** never in a public issue. See [SECURITY.md](SECURITY.md).
 
-## Code
+## Pull requests
 
-- PHP 8.2+, SQLite, no frameworks and no Composer dependencies. Plain JavaScript in the dashboard.
-- Escape every value shown in HTML (`h()` in views), use prepared statements for every query, and keep the tracker small.
-- Run the tests before opening a pull request: `php tests/run.php` (tests are kept in the development repository).
-
-## Licence and contributor agreement
-
-Onsightor is released under the GNU Affero General Public License v3 (see [LICENSE](LICENSE)). Onsightor also offers optional paid add-ons, so contributions are accepted under a short contributor agreement: you keep the copyright to your work and grant Onsightor the right to use it in both the open-source version and its other products. The agreement is shown on your first pull request.
+Onsightor is not open source: it comes under the [Onsightor Free Licence](LICENSE), which doesn't allow changed versions. Pull requests aren't accepted. Describe the bug or the fix in an issue instead, and it will be fixed in a future release.
